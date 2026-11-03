@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -39,7 +39,9 @@ export const DailyEngagementHub: React.FC = () => {
   // Calculate day of the year in Brasília (1 - 365)
   const now = new Date();
   const dayOfYear = getBrasiliaDayOfYear(now);
-  const todayBackground = VERSE_BACKGROUNDS[dayOfYear % VERSE_BACKGROUNDS.length];
+  const todayBackground =
+    VERSE_BACKGROUNDS[(dayOfYear - 1) % VERSE_BACKGROUNDS.length] ||
+    VERSE_BACKGROUNDS[0];
 
   // Verified Verse of the Day state with real-time Bible check
   const [dailyVerse, setDailyVerse] = useState<VerifiedDailyVerse>(() => {
@@ -67,7 +69,8 @@ export const DailyEngagementHub: React.FC = () => {
   const [checkedRefs, setCheckedRefs] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -101,12 +104,22 @@ export const DailyEngagementHub: React.FC = () => {
     });
   };
 
-  const totalRefs = todayPlan?.references.length || 1;
+  const totalRefs = todayPlan?.references?.length || 1;
   const completedRefs = checkedRefs.length;
   const percentCompleted = Math.round((completedRefs / totalRefs) * 100);
 
   // Hymn of the day
   const dailyHymn = getHymnOfTheDay();
+
+  // Hymn snippet: show chorus if available, otherwise show first verse
+  const hymnSnippet = useMemo(() => {
+    if (!dailyHymn) return { isChorus: false, text: "" };
+    if (dailyHymn.chorus && dailyHymn.chorus.trim().length > 0) {
+      return { isChorus: true, text: dailyHymn.chorus.slice(0, 160) };
+    }
+    const firstVerse = Object.values(dailyHymn.verses || {})[0] || dailyHymn.fullText || "";
+    return { isChorus: false, text: firstVerse.slice(0, 160) };
+  }, [dailyHymn]);
 
   // Active drafts count
   const [draftCount, setDraftCount] = useState<number>(0);
@@ -161,11 +174,13 @@ export const DailyEngagementHub: React.FC = () => {
              ======================================================== */}
           <Card className="glass-card border-amber-500/30 rounded-3xl overflow-hidden shadow-lg hover:border-amber-500/50 transition-all flex flex-col justify-between relative group">
             {/* Subtle background from today's canonical theme */}
-            <img
-              src={todayBackground.thumbUrl}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-10 group-hover:opacity-15 transition-opacity duration-300 pointer-events-none"
-            />
+            {todayBackground?.thumbUrl && (
+              <img
+                src={todayBackground.thumbUrl}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover opacity-10 group-hover:opacity-15 transition-opacity duration-300 pointer-events-none"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/80 to-background/95 pointer-events-none" />
             <div className="h-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 relative z-10" />
             <CardContent className="p-6 flex flex-col justify-between h-full space-y-4 relative z-10">
@@ -250,7 +265,7 @@ export const DailyEngagementHub: React.FC = () => {
                     Capítulos para Hoje:
                   </p>
                   <div className="grid grid-cols-1 gap-1.5">
-                    {todayPlan.references.map((ref) => {
+                    {todayPlan?.references?.map((ref) => {
                       const isChecked = checkedRefs.includes(ref);
                       return (
                         <div
@@ -321,13 +336,13 @@ export const DailyEngagementHub: React.FC = () => {
                 </h3>
 
                 <div className="my-3 p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-muted-foreground italic leading-relaxed">
-                  {dailyHymn.chorus ? (
+                  {hymnSnippet.isChorus ? (
                     <>
                       <span className="font-sans font-bold text-indigo-300 not-italic block mb-1">Coro:</span>
-                      "{dailyHymn.chorus.slice(0, 160)}..."
+                      "{hymnSnippet.text}..."
                     </>
                   ) : (
-                    <>"{dailyHymn.stanzas[0]?.slice(0, 160)}..."</>
+                    <>"{hymnSnippet.text}..."</>
                   )}
                 </div>
 

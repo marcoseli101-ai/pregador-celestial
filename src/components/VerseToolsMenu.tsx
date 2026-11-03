@@ -177,7 +177,7 @@ export function VerseToolsMenu({
         });
       }
 
-      const { error } = await supabase.from("bible_user_highlights").upsert(
+      const { error } = await (supabase as any).from("bible_user_highlights").upsert(
         records,
         { onConflict: "user_id,book,chapter,verse,translation_code" }
       );
@@ -199,7 +199,7 @@ export function VerseToolsMenu({
     try {
       const start = verseNumber;
       const end = isRange && verseEnd ? verseEnd : verseNumber;
-      await supabase.from("bible_user_highlights")
+      await (supabase as any).from("bible_user_highlights")
         .delete()
         .eq("user_id", user.id)
         .eq("book", bookSlug)
@@ -218,7 +218,7 @@ export function VerseToolsMenu({
     if (!user) { toast.error("Faça login para anotar"); return; }
     if (!noteText.trim()) { toast.error("Escreva algo antes de salvar"); return; }
     try {
-      const { error } = await supabase.from("bible_user_notes").upsert(
+      const { error } = await (supabase as any).from("bible_user_notes").upsert(
         {
           user_id: user.id,
           book: bookSlug,
