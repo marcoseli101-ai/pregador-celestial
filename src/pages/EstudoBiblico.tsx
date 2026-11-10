@@ -18,7 +18,6 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { getChapterEpigraphs } from "@/data/bibleEpigraphs";
 import { EpigraphStudyModal } from "@/components/EpigraphStudyModal";
-import { FloatingVerseActionDock } from "@/components/FloatingVerseActionDock";
 
 const COMMENTARY_URL = `${SUPABASE_URL}/functions/v1/generate-bible-commentary`;
 
@@ -603,7 +602,28 @@ const EstudoBiblico = () => {
                         </button>
                       </p>
 
-
+                      {/* Menu de ferramentas abre abaixo do último versículo do intervalo selecionado */}
+                      {isRangeEnd && selectedBook && selectedVerseRange && (
+                        <div className="my-3" data-range-control="true">
+                          <VerseToolsMenu
+                            bookName={selectedBook.name}
+                            bookSlug={selectedBook.name
+                              .normalize("NFD")
+                              .replace(/[\u0300-\u036f]/g, "")
+                              .toLowerCase()
+                              .replace(/\s+/g, "-")}
+                            chapter={selectedChapter!}
+                            verseNumber={selectedVerseRange.start}
+                            verseEnd={selectedVerseRange.end > selectedVerseRange.start ? selectedVerseRange.end : undefined}
+                            verseText={selectedRangeText}
+                            versesList={selectedVersesList}
+                            translationCode={selectedTranslation}
+                            maxVerse={chapterData?.verses?.length}
+                            onRangeChange={(start, end) => setSelectedVerseRange({ start, end })}
+                            onClose={() => setSelectedVerseRange(null)}
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -644,33 +664,6 @@ const EstudoBiblico = () => {
                 </Button>
               </div>
             </>
-          )}
-
-          {/* Floating Bottom Action Dock (Me Explica, Comparar, Referências, Marcar, Temas, Anotar, Copiar, Compartilhar, Imagem) */}
-          {selectedVerseRange && selectedBook && selectedChapter && (
-            <FloatingVerseActionDock
-              bookName={selectedBook.name}
-              bookSlug={selectedBook.name
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .toLowerCase()
-                .replace(/\s+/g, "-")}
-              chapter={selectedChapter}
-              startVerse={selectedVerseRange.start}
-              endVerse={selectedVerseRange.end}
-              maxVerse={chapterData?.verses?.length}
-              selectedText={(chapterData?.verses ?? [])
-                .filter(
-                  (item) =>
-                    item.number >= selectedVerseRange.start &&
-                    item.number <= selectedVerseRange.end
-                )
-                .map((item) => `${item.number}. ${item.text}`)
-                .join("\n")}
-              translationCode={selectedTranslation}
-              onRangeChange={(start, end) => setSelectedVerseRange({ start, end })}
-              onClear={() => setSelectedVerseRange(null)}
-            />
           )}
 
           {/* Epigraph Study Modal (Contexto, Local, Personagens, Objetivo, Cristo, Lições) */}
@@ -1064,33 +1057,6 @@ const EstudoBiblico = () => {
             })}
           </div>
         </div>
-      )}
-
-      {/* Floating Bottom Action Dock (Me Explica, Comparar, Referências, Marcar, Temas, Anotar, Copiar, Compartilhar, Imagem) */}
-      {selectedVerseRange && selectedBook && selectedChapter && (
-        <FloatingVerseActionDock
-          bookName={selectedBook.name}
-          bookSlug={selectedBook.name
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .replace(/\s+/g, "-")}
-          chapter={selectedChapter}
-          startVerse={selectedVerseRange.start}
-          endVerse={selectedVerseRange.end}
-          maxVerse={chapterData?.verses?.length}
-          selectedText={(chapterData?.verses ?? [])
-            .filter(
-              (item) =>
-                item.number >= selectedVerseRange.start &&
-                item.number <= selectedVerseRange.end
-            )
-            .map((item) => `${item.number}. ${item.text}`)
-            .join("\n")}
-          translationCode={selectedTranslation}
-          onRangeChange={(start, end) => setSelectedVerseRange({ start, end })}
-          onClear={() => setSelectedVerseRange(null)}
-        />
       )}
 
       {/* Epigraph Study Modal (Contexto, Local, Personagens, Objetivo, Cristo, Lições) */}

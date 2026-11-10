@@ -1,14 +1,17 @@
 import { useState, useRef, useEffect } from "react";
 import {
   GitCompare, MessageCircleQuestion, Link2, Palette, Tags, StickyNote, Copy,
-  X, Loader2, Check, ChevronDown
+  X, Loader2, Check, ChevronDown, Image as ImageIcon, Share2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { ShareVerseImageModal } from "@/components/ShareVerseImageModal";
+import { shareContent } from "@/lib/share";
 
 // ============================================================
 // Traduções disponíveis para comparação (importado do bible-engine)
@@ -76,6 +79,7 @@ export function VerseToolsMenu({
   const [result, setResult] = useState<any>(null);
   const [noteText, setNoteText] = useState("");
   const [copied, setCopied] = useState(false);
+  const [shareImageOpen, setShareImageOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isRange = Boolean(verseEnd && verseEnd > verseNumber);
@@ -104,13 +108,13 @@ export function VerseToolsMenu({
     setLoading(true);
     setResult(null);
     try {
-      const token = (await supabase.auth.getSession()).data.session?.access_token;
+      const token = await getAuthToken();
       const res = await fetch(EDGE_FUNCTION_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          apikey: SUPABASE_PUBLISHABLE_KEY,
         },
         body: JSON.stringify({
           action,
@@ -253,9 +257,19 @@ export function VerseToolsMenu({
     setTimeout(() => setCopied(false), 2000);
   }
 
+  function handleShare() {
+    let text = "";
+    if (versesList && versesList.length > 0) {
+      text = `"${versesList.map(v => `${v.number}. ${v.text}`).join("\n")}"\n\n— ${refHeader} (${translationCode})`;
+    } else {
+      text = `"${verseText}"\n\n— ${refHeader} (${translationCode})`;
+    }
+    void shareContent(text, refHeader);
+  }
+
   const toolButtons = [
-    { key: "compare" as const, label: "Comparar", icon: GitCompare },
     { key: "explain" as const, label: "Me Explica", icon: MessageCircleQuestion },
+    { key: "compare" as const, label: "Comparar", icon: GitCompare },
     { key: "cross_references" as const, label: "Referências", icon: Link2 },
     { key: "highlight" as const, label: "Marcar", icon: Palette },
     { key: "suggest_themes" as const, label: "Temas", icon: Tags },
@@ -327,13 +341,33 @@ export function VerseToolsMenu({
                 key={key}
                 size="sm"
                 variant={activeTool === key ? "default" : "outline"}
-                className={`gap-1 text-xs h-7 px-2.5 ${activeTool === key ? "bg-accent text-accent-foreground" : ""}`}
+                className={`gap-1 text-xs h-7 px-2.5 ${activeTool === key ? "bg-accent text-accent-foreground font-semibold" : ""}`}
                 onClick={() => handleToolClick(key)}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {label}
               </Button>
             ))}
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1 text-xs h-7 px-2.5 text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 border-amber-500/30 font-medium"
+              onClick={() => setShareImageOpen(true)}
+              title="Criar Imagem bíblica para Feed e Stories com 10 fundos sagrados"
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-amber-500" />
+              Criar Imagem
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1 text-xs h-7 px-2.5"
+              onClick={handleShare}
+              title="Compartilhar versículo no WhatsApp ou redes sociais"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Compartilhar
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -473,6 +507,15 @@ export function VerseToolsMenu({
           )}
         </CardContent>
       </Card>
+
+      {/* Modal para gerar imagem do versículo selecionado */}
+      <ShareVerseImageModal
+        open={shareImageOpen}
+        onOpenChange={setShareImageOpen}
+        defaultVerseText={verseText}
+        defaultReference={refHeader}
+        defaultVersion={translationCode}
+      />
     </div>
   );
 }
