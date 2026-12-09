@@ -169,6 +169,7 @@ export function BiblicalAIChatModal({
 
     try {
       const token = await getAuthToken();
+      if (!token) throw new Error("Faça login para usar o assistente teológico.");
       const url = `${SUPABASE_URL}/functions/v1/theology-chat`;
 
       const response = await fetch(url, {
@@ -187,7 +188,8 @@ export function BiblicalAIChatModal({
       });
 
       if (!response.ok) {
-        throw new Error(`Erro na comunicação (${response.status})`);
+        const err = await response.json().catch(() => ({ error: `Erro na comunicação (${response.status})` }));
+        throw new Error(err.error || `Erro na comunicação (${response.status})`);
       }
 
       if (response.body) {
@@ -270,13 +272,17 @@ export function BiblicalAIChatModal({
       }
     } catch (e: any) {
       console.error("AI Chat error:", e);
-      toast.error("Instabilidade temporária na conexão com a IA.");
+      // A-01: quando a falha é por falta de login, mostra a mensagem exata.
+      const message = e?.message || "";
+      const isAuthError = message.includes("login") || message.includes("Sessão");
+      toast.error(isAuthError ? message : "Instabilidade temporária na conexão com a IA.");
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content:
-            "Irmão(ã), ocorreu uma breve oscilação na conexão com o assistente teológico.\n\nPor gentileza, verifique sua conexão ou tente reenviar sua pergunta. Estamos à disposição para auxiliá-lo no estudo da Palavra.",
+          content: isAuthError
+            ? message
+            : "Irmão(ã), ocorreu uma breve oscilação na conexão com o assistente teológico.\n\nPor gentileza, verifique sua conexão ou tente reenviar sua pergunta. Estamos à disposição para auxiliá-lo no estudo da Palavra.",
         },
       ]);
     } finally {

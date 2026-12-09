@@ -215,6 +215,7 @@ export function SlideGeneratorModal({ content, open, onClose }: SlideGeneratorMo
 
     try {
       const token = await getAuthToken();
+      if (!token) throw new Error("Faça login para gerar slides.");
       const resp = await fetch(GENERATE_URL, {
         method: "POST",
         headers: {
