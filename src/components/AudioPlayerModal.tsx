@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 
 const VOICE_OPTIONS = [
   { id: "pt-BR-AntonioNeural", label: "Antônio", description: "Voz masculina" },
@@ -87,6 +88,15 @@ export function AudioPlayerModal({ content, open, onClose }: AudioPlayerModalPro
   }, []);
 
   const playWithMultiVozes = useCallback(async (text: string) => {
+    // A-01: a narração por IA exige login. Sem sessão, usa a voz do navegador.
+    const token = await getAuthToken();
+    if (!token) {
+      toast.info("Faça login para usar a narração por IA. Usando a voz do navegador.");
+      setUseBrowserFallback(true);
+      await playWithBrowser(text);
+      return;
+    }
+
     const response = await fetch(
       `${SUPABASE_URL}/functions/v1/elevenlabs-tts`,
       {
@@ -94,7 +104,7 @@ export function AudioPlayerModal({ content, open, onClose }: AudioPlayerModalPro
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ text, voice: selectedVoice }),
       }
