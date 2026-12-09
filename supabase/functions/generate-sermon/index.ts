@@ -1,10 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { getCorsHeaders, requireAuth } from "../_shared/auth.ts";
 
 const SYSTEM_SERMON_PROMPT = `Você é um Teólogo e Homileta Sênior pentecostal clássico, filiado à Convenção Geral das Assembleias de Deus no Brasil (CGADB), mestre em Exegese Bíblica e bibliografia CPAD (Antonio Gilberto, Eurico Bergstén, Myer Pearlman).
 Sua missão é gerar um sermão exegético, profundo, completo e rigorosamente fundamentado na Bíblia Sagrada (tradução Almeida Revista e Corrigida - ARC).
@@ -197,9 +192,13 @@ Desenvolva cada divisão com múltiplos parágrafos bem explicados, exegese deta
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  const auth = await requireAuth(req);
+  if ("error" in auth) return auth.error;
 
   const json = (body: unknown, status: number) =>
     new Response(JSON.stringify(body), {
@@ -231,6 +230,42 @@ serve(async (req) => {
       mode,
       messages: chatMessages,
     } = body;
+
+    // A-01: limite de entrada.
+    if (mode === "chat") {
+      if (!Array.isArray(chatMessages) || chatMessages.length === 0 || chatMessages.length > 20) {
+        return json({ error: "Envie de 1 a 20 mensagens." }, 400);
+      }
+      let totalChars = 0;
+      for (const m of chatMessages) {
+        if (
+          !m || typeof m !== "object" ||
+          (m.role !== "user" && m.role !== "assistant") ||
+          typeof m.content !== "string"
+        ) {
+          return json({ error: "Formato de mensagem inválido." }, 400);
+        }
+        totalChars += m.content.length;
+        if (m.content.length > 4000 || totalChars > 20000) {
+          return json({ error: "Mensagem muito longa. Limite de 4.000 caracteres por mensagem e 20.000 no total." }, 400);
+        }
+      }
+    } else {
+      if (typeof tema !== "string" || !tema.trim() || tema.length > 500) {
+        return json({ error: "Informe um tema de até 500 caracteres." }, 400);
+      }
+      if (textoBase !== undefined && (typeof textoBase !== "string" || textoBase.length > 5000)) {
+        return json({ error: "Texto base muito longo (máximo de 5.000 caracteres)." }, 400);
+      }
+      for (const [key, value] of Object.entries({
+        metodoHomiletico, linhaDoutrinaria, profundidade, ocasiao,
+        publico, tempo, nivel, estrutura, tom, referencias,
+      })) {
+        if (value !== undefined && (typeof value !== "string" || value.length > 2000)) {
+          return json({ error: `Campo "${key}" muito longo (máximo de 2.000 caracteres).` }, 400);
+        }
+      }
+    }
 
     const apiKey =
       Deno.env.get("GEMINI_API_CHATGPT") ||
