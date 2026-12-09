@@ -1,20 +1,28 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { getCorsHeaders, requireAuth } from "../_shared/auth.ts";
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  const auth = await requireAuth(req);
+  if ("error" in auth) return auth.error;
 
   try {
     const { word, language } = await req.json();
 
     if (!word || !word.trim()) {
       return new Response(JSON.stringify({ error: "Palavra é obrigatória" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // A-01: limite de entrada.
+    if (word.trim().length > 100) {
+      return new Response(JSON.stringify({ error: "Palavra muito longa (máximo de 100 caracteres)." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

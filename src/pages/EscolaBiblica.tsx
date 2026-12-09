@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EBD_MAGAZINES, EBDMagazine, EBDLesson } from "@/data/escolaBiblicaData";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 import { shareContent } from "@/lib/share";
 import { useToast } from "@/hooks/use-toast";
 
@@ -147,12 +148,20 @@ Para cada ilustração forneça:
     }
 
     try {
+      // A-01: o assistente de IA exige login.
+      const token = await getAuthToken();
+      if (!token) {
+        setAiContent("Faça login para usar o assistente de IA.");
+        setAiLoading(false);
+        return;
+      }
       const url = `${SUPABASE_URL}/functions/v1/theology-chat`;
       const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           messages: [{ role: "user", content: prompt }],
@@ -196,6 +205,16 @@ Para cada ilustração forneça:
     setAiLoading(true);
 
     try {
+      // A-01: o assistente de IA exige login.
+      const token = await getAuthToken();
+      if (!token) {
+        setChatMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "Faça login para usar o assistente de IA." },
+        ]);
+        setAiLoading(false);
+        return;
+      }
       const url = `${SUPABASE_URL}/functions/v1/theology-chat`;
       const prompt = `Contexto da Lição da EBD que o usuário está estudando:
 - Revista: ${activeMagazine.title}
@@ -211,6 +230,7 @@ ${userMsg}`;
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           messages: updated.map((m) => ({ role: m.role, content: m.role === "user" ? prompt : m.content })),

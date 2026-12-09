@@ -1,25 +1,5 @@
 project_id = "aqwynoeebuimxguxltre"
 
-[functions.generate-sermon]
-verify_jwt = false
-
-[functions.generate-devotional]
-verify_jwt = false
-
-[functions.generate-bible-commentary]
-verify_jwt = false
-
-[functions.generate-slides]
-verify_jwt = false
-
-[functions.generate-quiz]
-verify_jwt = false
-
-[functions.generate-dictionary]
-verify_jwt = false
-
-[functions.theology-chat]
-verify_jwt = false
-
-[functions.bible-verse-tools]
-verify_jwt = false
+# A-01: nenhuma função desativa mais a verificação JWT. O gateway do
+# Supabase exige um JWT válido e cada função ainda valida o usuário da
+# sessão com `supabase.auth.getUser()` (ver supabase/functions/_shared/auth.ts).

@@ -1,15 +1,33 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { getCorsHeaders, requireAuth } from "../_shared/auth.ts";
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const auth = await requireAuth(req);
+  if ("error" in auth) return auth.error;
 
   try {
     const { book, theme, description } = await req.json();
+
+    // A-01: limite de entrada.
+    if (typeof book !== "string" || !book.trim() || book.length > 100) {
+      return new Response(JSON.stringify({ error: "Informe um livro válido (máximo de 100 caracteres)." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (
+      (theme !== undefined && (typeof theme !== "string" || theme.length > 500)) ||
+      (description !== undefined && (typeof description !== "string" || description.length > 2000))
+    ) {
+      return new Response(JSON.stringify({ error: "Tema ou descrição muito longo." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 

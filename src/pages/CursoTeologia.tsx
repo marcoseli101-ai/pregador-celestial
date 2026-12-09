@@ -965,11 +965,13 @@ const CursoTeologia = () => {
     let assistantSoFar = "";
 
     try {
+      const token = await getAuthToken();
+      if (!token) throw new Error("Faça login para usar o chat do curso.");
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${await getAuthToken()}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           messages: allMessages,

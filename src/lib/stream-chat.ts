@@ -220,6 +220,10 @@ export async function streamSermon(
   };
 
   const token = await getAuthToken();
+  if (!token) {
+    onError("É necessário fazer login para gerar sermões.");
+    return;
+  }
   const resp = await fetch(GENERATE_SERMON_URL, {
     method: "POST",
     headers: {
@@ -239,6 +243,10 @@ export async function streamSermonChat({
   messages: ChatMessage[];
 } & SSECallbacks) {
   const token = await getAuthToken();
+  if (!token) {
+    onError("É necessário fazer login para usar o chat de sermões.");
+    return;
+  }
   const resp = await fetch(GENERATE_SERMON_URL, {
     method: "POST",
     headers: {

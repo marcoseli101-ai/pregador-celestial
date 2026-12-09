@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 
 export interface BibleBook {
   abbrev: { pt: string; en: string };
@@ -173,12 +174,17 @@ export function useBibleChapter(
       }
 
       // 3. Busca via Edge Function bible-verse-tools (suporta todas as 13 traduções)
+      // A-01: a função exige usuário autenticado. Sem sessão, ARC/KJV/BBE já
+      // foram tentados via bible-api.com acima; as demais traduções ficam
+      // indisponíveis até o login.
       const edgeUrl = `${SUPABASE_URL}/functions/v1/bible-verse-tools`;
+      const token = await getAuthToken();
       const response = await fetch(edgeUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           action: "get_chapter",

@@ -45,6 +45,7 @@ const Questionarios = () => {
 
     try {
       const token = await getAuthToken();
+      if (!token) throw new Error("Faça login para gerar perguntas.");
       const resp = await fetch(GENERATE_QUIZ_URL, {
         method: "POST",
         headers: {

@@ -103,7 +103,8 @@ export const FloatingVerseActionDock: React.FC<FloatingVerseActionDockProps> = (
       });
 
       if (!res.ok) {
-        throw new Error("Falha na consulta.");
+        const err = await res.json().catch(() => ({ error: "Falha na consulta." }));
+        throw new Error(err.error || "Falha na consulta.");
       }
 
       const data = await res.json();

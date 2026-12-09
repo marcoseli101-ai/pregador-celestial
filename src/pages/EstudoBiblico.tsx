@@ -30,6 +30,10 @@ async function streamCommentary({
   onError: (msg: string) => void;
 }) {
   const token = await getAuthToken();
+  if (!token) {
+    onError("Faça login para gerar o comentário.");
+    return;
+  }
   const resp = await fetch(COMMENTARY_URL, {
     method: "POST",
     headers: {

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 import { toast } from "sonner";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { ContentActions } from "@/components/ContentActions";
@@ -76,6 +77,13 @@ const Dicionario = () => {
     setHasSearched(true);
     setResults([]);
 
+    // A-01: o dicionário usa IA e exige login.
+    if (!(await getAuthToken())) {
+      toast.error("Faça login para pesquisar no dicionário.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke("generate-dictionary", {
         body: { word: q, language: selectedLang },
@@ -133,6 +141,14 @@ const Dicionario = () => {
     setLoading(true);
     setHasSearched(true);
     setResults([]);
+
+    // A-01: o dicionário usa IA e exige login.
+    if (!(await getAuthToken())) {
+      toast.error("Faça login para pesquisar no dicionário.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke("generate-dictionary", {
         body: { word, language: selectedLang },

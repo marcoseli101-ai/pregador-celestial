@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
+import { getAuthToken } from "@/lib/auth-helpers";
 
 export interface DailyDevotional {
   id: string;
@@ -51,12 +52,17 @@ export function useDailyDevotional() {
     // No devotional for today - generate one
     setGenerating(true);
     try {
+      // A-01: a geração do devocional exige usuário autenticado.
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error("Faça login para gerar o devocional de hoje.");
+      }
       const url = `${SUPABASE_URL}/functions/v1/generate-daily-devotional`;
       const resp = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({}),
       });

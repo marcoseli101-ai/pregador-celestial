@@ -1,16 +1,45 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { getCorsHeaders, requireAuth } from "../_shared/auth.ts";
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const auth = await requireAuth(req);
+  if ("error" in auth) return auth.error;
 
   try {
     const { messages, context } = await req.json();
+
+    // A-01: limite de entrada — evita abuso do modelo com payloads gigantes.
+    const badRequest = (message: string) =>
+      new Response(JSON.stringify({ error: message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
+      return badRequest("Envie de 1 a 20 mensagens.");
+    }
+    let totalChars = 0;
+    for (const m of messages) {
+      if (
+        !m || typeof m !== "object" ||
+        (m.role !== "user" && m.role !== "assistant" && m.role !== "system") ||
+        typeof m.content !== "string"
+      ) {
+        return badRequest("Formato de mensagem inválido.");
+      }
+      totalChars += m.content.length;
+      if (m.content.length > 4000 || totalChars > 20000) {
+        return badRequest(
+          "Mensagem muito longa. Limite de 4.000 caracteres por mensagem e 20.000 no total.",
+        );
+      }
+    }
+    if (context !== undefined && (typeof context !== "string" || context.length > 2000)) {
+      return badRequest("Contexto muito longo (máximo de 2.000 caracteres).");
+    }
+
     const apiKey =
       Deno.env.get("GEMINI_API_CHATGPT") ||
       Deno.env.get("OPENAI_API_KEY") ||
