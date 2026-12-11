@@ -30,8 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { streamSermon, streamSermonChat, type ChatMessage } from "@/lib/stream-chat";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLoginPrompt } from "@/contexts/LoginPromptContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/ContentActions";
@@ -108,8 +107,7 @@ const GeradorPregacoes = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState("");
 
-  const { user } = useAuth();
-  const { requireLogin } = useLoginPrompt();
+  const { user, requireLoginAction } = useRequireAuth();
 
   // History state
   const [history, setHistory] = useState<SavedSermon[]>([]);
@@ -152,7 +150,12 @@ const GeradorPregacoes = () => {
   };
 
   const autoSaveSermon = useCallback(
-    async (content: string, sermonTema: string, sermonTextoBase: string) => {
+    async (
+      content: string,
+      sermonTema: string,
+      sermonTextoBase: string,
+      targetUser = user
+    ) => {
       const sermonId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
       const registro: RegistroSermon = {
         id: sermonId,
@@ -170,10 +173,10 @@ const GeradorPregacoes = () => {
       // Always save to offline cache
       saveToOfflineCache(registro);
 
-      if (!user || !content) return;
+      if (!targetUser || !content) return;
 
       const { error } = await supabase.from("saved_sermons").insert({
-        user_id: user.id,
+        user_id: targetUser.id,
         title: sermonTema,
         tema: sermonTema,
         content,
@@ -187,16 +190,7 @@ const GeradorPregacoes = () => {
     [user, metodoHomiletico, linhaDoutrinaria, profundidade, ocasiao, fetchHistory]
   );
 
-  const handleGenerate = async () => {
-    if (!textoBase.trim()) {
-      toast.error("Informe o Texto Base Bíblico (ex: Mateus 25:1-13)");
-      return;
-    }
-    if (!tema.trim()) {
-      toast.error("Informe o Tema Central da Pregação");
-      return;
-    }
-
+  const runGenerate = async (authedUser = user) => {
     setResult("");
     setResultTema(tema);
     setResultTextoBase(textoBase);
@@ -226,7 +220,7 @@ const GeradorPregacoes = () => {
       },
       onDone: () => {
         setLoading(false);
-        autoSaveSermon(accumulated, currentTema, currentTextoBase);
+        void autoSaveSermon(accumulated, currentTema, currentTextoBase, authedUser);
       },
       onError: (msg) => {
         toast.error(msg);
@@ -235,9 +229,26 @@ const GeradorPregacoes = () => {
     });
   };
 
+  const handleGenerate = () => {
+    if (!textoBase.trim()) {
+      toast.error("Informe o Texto Base Bíblico (ex: Mateus 25:1-13)");
+      return;
+    }
+    if (!tema.trim()) {
+      toast.error("Informe o Tema Central da Pregação");
+      return;
+    }
+    requireLoginAction(
+      (authedUser) => runGenerate(authedUser),
+      "Entre para gerar seu esboço de pregação com IA."
+    );
+  };
+
   const handleStartEdit = () => {
-    setEditedContent(result);
-    setIsEditing(true);
+    requireLoginAction(() => {
+      setEditedContent(result);
+      setIsEditing(true);
+    }, "Entre para editar seu esboço de pregação.");
   };
 
   const handleSaveEdit = () => {
@@ -247,7 +258,7 @@ const GeradorPregacoes = () => {
     }
     setResult(editedContent);
     setIsEditing(false);
-    autoSaveSermon(editedContent, resultTema || tema, resultTextoBase || textoBase);
+    void autoSaveSermon(editedContent, resultTema || tema, resultTextoBase || textoBase);
     toast.success("Alterações salvas no esboço!");
   };
 
@@ -257,20 +268,21 @@ const GeradorPregacoes = () => {
     toast.info("Edição descartada");
   };
 
-  const handleSave = async () => {
-    if (!requireLogin()) return;
+  const handleSave = () => {
     if (!result) return;
-    const { error } = await supabase.from("saved_sermons").insert({
-      user_id: user!.id,
-      title: resultTema || tema,
-      tema: resultTema || tema,
-      content: result,
-    });
-    if (error) toast.error("Erro ao salvar");
-    else {
-      toast.success("Pregação salva no seu histórico!");
-      fetchHistory();
-    }
+    requireLoginAction(async (authedUser) => {
+      const { error } = await supabase.from("saved_sermons").insert({
+        user_id: authedUser.id,
+        title: resultTema || tema,
+        tema: resultTema || tema,
+        content: result,
+      });
+      if (error) toast.error("Erro ao salvar");
+      else {
+        toast.success("Pregação salva no seu histórico!");
+        fetchHistory();
+      }
+    }, "Entre para salvar a pregação no seu histórico.");
   };
 
   const handleCopyFullSermon = () => {
@@ -305,9 +317,8 @@ const GeradorPregacoes = () => {
     }
   };
 
-  const handleSendQuestion = async () => {
-    if (!chatInput.trim() || chatLoading) return;
-    const userMsg: ChatMessage = { role: "user", content: chatInput };
+  const runSendQuestion = async (question: string) => {
+    const userMsg: ChatMessage = { role: "user", content: question };
     const displayTema = resultTema || tema;
     const contextMessages: ChatMessage[] = [
       {
@@ -347,6 +358,15 @@ const GeradorPregacoes = () => {
         setChatLoading(false);
       },
     });
+  };
+
+  const handleSendQuestion = () => {
+    const question = chatInput.trim();
+    if (!question || chatLoading) return;
+    requireLoginAction(
+      () => runSendQuestion(question),
+      "Entre para fazer perguntas sobre o sermão."
+    );
   };
 
   const displayTema = resultTema || tema;

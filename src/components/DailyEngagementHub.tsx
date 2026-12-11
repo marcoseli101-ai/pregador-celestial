@@ -30,10 +30,12 @@ import {
   getBrasiliaDayOfYear,
 } from "@/lib/dailyVerseService";
 import { VERSE_BACKGROUNDS } from "@/data/verseBackgrounds";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { toast } from "sonner";
 
 export const DailyEngagementHub: React.FC = () => {
   const { devotional } = useDailyDevotional();
+  const { requireLoginAction } = useRequireAuth();
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
   // Calculate day of the year in Brasília (1 - 365)
@@ -216,7 +218,12 @@ export const DailyEngagementHub: React.FC = () => {
 
               <div className="pt-2 flex flex-col sm:flex-row gap-2">
                 <Button
-                  onClick={() => setShareModalOpen(true)}
+                  onClick={() =>
+                    requireLoginAction(
+                      () => setShareModalOpen(true),
+                      "Entre para criar e compartilhar a imagem do versículo do dia."
+                    )
+                  }
                   className="flex-1 bg-gradient-gold text-background font-semibold text-xs h-10 rounded-xl shadow-gold gap-1.5 hover:opacity-95"
                 >
                   <Share2 className="h-3.5 w-3.5" /> Criar Imagem (10 Fundos)

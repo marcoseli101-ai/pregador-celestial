@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 import { useDailyDevotional } from "@/hooks/useDailyDevotional";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { HeroBackgroundCarousel } from "@/components/HeroBackgroundCarousel";
 import { DailyEngagementHub } from "@/components/DailyEngagementHub";
 
@@ -78,7 +79,8 @@ const Index = () => {
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 150]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const { devotional, loading: devLoading, generating: devGenerating } = useDailyDevotional();
+  const { devotional, loading: devLoading, generating: devGenerating, refetch: refetchDevotional } = useDailyDevotional();
+  const { isAuthenticated, requireLoginAction } = useRequireAuth();
 
   const shareWhatsApp = (text: string) => {
     void shareContent(text, "Devocional Diário");
@@ -522,7 +524,15 @@ const Index = () => {
                             <Button
                               variant="outline"
                               className="gap-2 border-[hsl(142,70%,45%/0.5)] text-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,45%/0.1)]"
-                              onClick={() => shareWhatsApp(`📖 Devocional de Hoje\n\n${devotional?.titulo || ""}\n\n${(devotional?.conteudo || (devotional as any)?.content || "").slice(0, 400)}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`)}
+                              onClick={() =>
+                                requireLoginAction(
+                                  () =>
+                                    shareWhatsApp(
+                                      `📖 Devocional de Hoje\n\n${devotional?.titulo || ""}\n\n${(devotional?.conteudo || (devotional as any)?.content || "").slice(0, 400)}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`
+                                    ),
+                                  "Entre para compartilhar o devocional e o versículo do dia."
+                                )
+                              }
                             >
                               <Share2 className="h-4 w-4" /> Compartilhar
                             </Button>
@@ -530,29 +540,45 @@ const Index = () => {
                         </div>
                       </>
                     ) : (
-                      <>
-                        <motion.p
-                          className="font-serif text-sm font-semibold text-accent uppercase tracking-[0.25em] mb-6"
-                          animate={{ opacity: [0.4, 1, 0.4] }}
-                          transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
-                        >
-                          Versículo do Dia
-                        </motion.p>
-                        <blockquote className="text-xl sm:text-2xl font-serif italic text-foreground leading-relaxed mb-5">
-                          "Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito,
-                          para que todo aquele que nele crê não pereça, mas tenha a vida eterna."
-                        </blockquote>
-                        <p className="text-sm font-semibold text-muted-foreground">— João 3:16</p>
-                        <div className="mt-8">
+                      <div className="space-y-5 py-2">
+                        <p className="font-serif text-lg sm:text-xl font-semibold text-foreground">
+                          O devocional de hoje ainda não foi gerado
+                        </p>
+                        <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                          {isAuthenticated
+                            ? "Clique abaixo para tentar gerar o devocional de hoje ou confira o histórico de devocionais anteriores."
+                            : "Entre na sua conta para gerar o devocional inédito de hoje, ou acesse o histórico de devocionais já publicados."}
+                        </p>
+                        <div className="flex gap-3 justify-center flex-wrap pt-2">
+                          {!isAuthenticated ? (
+                            <Button
+                              onClick={() =>
+                                requireLoginAction(
+                                  () => {
+                                    void refetchDevotional();
+                                  },
+                                  "Entre para gerar e ler o devocional de hoje."
+                                )
+                              }
+                              className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                            >
+                              Entrar para gerar <ArrowRight className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Button
+                              onClick={() => void refetchDevotional()}
+                              className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                            >
+                              Gerar Devocional <ArrowRight className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Link to="/devocional">
-                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-                              <Button className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold">
-                                Ler Devocional Completo <ArrowRight className="h-4 w-4" />
-                              </Button>
-                            </motion.div>
+                            <Button variant="outline" className="gap-2">
+                              Ver Devocional e Histórico
+                            </Button>
                           </Link>
                         </div>
-                      </>
+                      </div>
                     )}
                   </CardContent>
                 </Card>

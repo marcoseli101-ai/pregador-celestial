@@ -33,11 +33,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EBD_MAGAZINES, EBDMagazine, EBDLesson } from "@/data/escolaBiblicaData";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { shareContent } from "@/lib/share";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EscolaBiblica() {
   const { toast } = useToast();
+  const { requireLoginAction } = useRequireAuth();
   const [selectedCategory, setSelectedCategory] = useState<"adultos" | "jovens" | "discipulado">("adultos");
   const [selectedMagazineId, setSelectedMagazineId] = useState<string>(EBD_MAGAZINES[0].id);
   const [selectedLessonId, setSelectedLessonId] = useState<string>(EBD_MAGAZINES[0].lessons[0].id);
@@ -82,7 +84,7 @@ export default function EscolaBiblica() {
   };
 
   // Call the site's AI for Lesson plan, Dynamics, Debate questions, Homiletic illustrations
-  const requestAITool = async (type: "plano" | "dinamica" | "perguntas" | "ilustracao") => {
+  const executeAITool = async (type: "plano" | "dinamica" | "perguntas" | "ilustracao") => {
     setAiActiveTab(type);
     setAiLoading(true);
     setAiContent("");
@@ -193,10 +195,15 @@ Para cada ilustração forneça:
     }
   };
 
+  const requestAITool = (type: "plano" | "dinamica" | "perguntas" | "ilustracao") => {
+    requireLoginAction(
+      () => executeAITool(type),
+      "Entre para usar as ferramentas de IA da Escola Bíblica."
+    );
+  };
+
   // Chat com Assistente Teológico sobre esta lição
-  const handleSendChat = async () => {
-    if (!chatQuestion.trim() || aiLoading) return;
-    const userMsg = chatQuestion.trim();
+  const executeSendChat = async (userMsg: string) => {
     setChatQuestion("");
     setAiActiveTab("chat");
 
@@ -265,6 +272,15 @@ ${userMsg}`;
     } finally {
       setAiLoading(false);
     }
+  };
+
+  const handleSendChat = () => {
+    const userMsg = chatQuestion.trim();
+    if (!userMsg || aiLoading) return;
+    requireLoginAction(
+      () => executeSendChat(userMsg),
+      "Entre para conversar com o assistente da EBD."
+    );
   };
 
   const handleCopyLesson = () => {

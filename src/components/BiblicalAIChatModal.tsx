@@ -30,6 +30,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { shareContent } from "@/lib/share";
 
 interface Message {
@@ -117,6 +118,7 @@ export function BiblicalAIChatModal({
   initialContext,
 }: BiblicalAIChatModalProps) {
   const isVisible = Boolean(isOpen ?? open);
+  const { requireLoginAction } = useRequireAuth();
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -151,13 +153,10 @@ export function BiblicalAIChatModal({
 
   if (!isVisible) return null;
 
-  const handleSend = async (textToSend?: string) => {
-    let rawQuery = (textToSend || input).trim();
-    if (!rawQuery || loading) return;
-
+  const executeSend = async (rawQuery: string, activeTool: QuickTool | null, usedQuickInput: boolean) => {
     let fullPrompt = rawQuery;
-    if (selectedTool && !textToSend) {
-      fullPrompt = `${selectedTool.promptPrefix}\n"${rawQuery}"`;
+    if (activeTool && !usedQuickInput) {
+      fullPrompt = `${activeTool.promptPrefix}\n"${rawQuery}"`;
     }
 
     const userMsg: Message = { role: "user", content: fullPrompt };
@@ -288,6 +287,17 @@ export function BiblicalAIChatModal({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSend = (textToSend?: string) => {
+    const rawQuery = (textToSend || input).trim();
+    if (!rawQuery || loading) return;
+    const activeTool = selectedTool;
+    const usedQuickInput = Boolean(textToSend);
+    requireLoginAction(
+      () => executeSend(rawQuery, activeTool, usedQuickInput),
+      "Entre para enviar mensagens ao Assistente Teológico."
+    );
   };
 
   const handleCopyMessage = (text: string, idx: number) => {

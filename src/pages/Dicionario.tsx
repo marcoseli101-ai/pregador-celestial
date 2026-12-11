@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { toast } from "sonner";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { ContentActions } from "@/components/ContentActions";
@@ -57,6 +58,7 @@ const Dicionario = () => {
   const [results, setResults] = usePersistedState<DictionaryEntry[]>("dic:results", []);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = usePersistedState<boolean>("dic:hasSearched", false);
+  const { requireLoginAction } = useRequireAuth();
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
@@ -64,14 +66,8 @@ const Dicionario = () => {
     setHistory(getHistory());
   }, []);
 
-  const handleSearch = async () => {
-    const q = search.trim();
-    if (!q) {
-      toast.error("Digite uma palavra para pesquisar");
-      return;
-    }
-
-    addToHistory(q);
+  const executeSearch = async (word: string) => {
+    addToHistory(word);
     setHistory(getHistory());
     setLoading(true);
     setHasSearched(true);
@@ -86,7 +82,7 @@ const Dicionario = () => {
 
     try {
       const { data, error } = await supabase.functions.invoke("generate-dictionary", {
-        body: { word: q, language: selectedLang },
+        body: { word, language: selectedLang },
       });
 
       if (error) throw error;
@@ -102,6 +98,18 @@ const Dicionario = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = () => {
+    const q = search.trim();
+    if (!q) {
+      toast.error("Digite uma palavra para pesquisar");
+      return;
+    }
+    requireLoginAction(
+      () => executeSearch(q),
+      "Entre para pesquisar no dicionário Hebraico/Grego com IA."
+    );
   };
 
   const speakWord = (entry: DictionaryEntry) => {
@@ -135,31 +143,11 @@ const Dicionario = () => {
     }, 100);
   };
 
-  const handleSearchWithWord = async (word: string) => {
-    addToHistory(word);
-    setHistory(getHistory());
-    setLoading(true);
-    setHasSearched(true);
-    setResults([]);
-
-    // A-01: o dicionário usa IA e exige login.
-    if (!(await getAuthToken())) {
-      toast.error("Faça login para pesquisar no dicionário.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase.functions.invoke("generate-dictionary", {
-        body: { word, language: selectedLang },
-      });
-      if (error) throw error;
-      if (data?.results && Array.isArray(data.results)) setResults(data.results);
-    } catch (e: any) {
-      toast.error(e?.message || "Erro ao buscar palavra");
-    } finally {
-      setLoading(false);
-    }
+  const handleSearchWithWord = (word: string) => {
+    requireLoginAction(
+      () => executeSearch(word),
+      "Entre para pesquisar no dicionário Hebraico/Grego com IA."
+    );
   };
 
   const removeFromHistory = (word: string) => {

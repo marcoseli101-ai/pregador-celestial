@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { BookOpen, Search, ChevronLeft, ChevronRight, Loader2, AlertCircle, Sparkles, Heart, Star, Flame, ScrollText, Cross, ChevronDown, Filter, BrainCircuit, CheckCircle2, Lightbulb, Bookmark, Heading } from "lucide-react";
 import { ContentActions } from "@/components/ContentActions";
 import { VerseToolsMenu } from "@/components/VerseToolsMenu";
@@ -96,7 +97,10 @@ const FEATURED_VERSES = [
 const STUDY_GROUPS_VT = ["Pentateuco", "Históricos", "Poéticos", "Profetas Maiores", "Profetas Menores"];
 const STUDY_GROUPS_NT = ["Evangelhos", "Históricos", "Cartas Paulinas", "Cartas Gerais", "Profético"];
 
+const PUBLIC_BIBLE_TRANSLATIONS = new Set(["ARC", "KJV", "BBE"]);
+
 const EstudoBiblico = () => {
+  const { requireLoginAction } = useRequireAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const { books } = useBibleBooks();
   const { markChapterRead, getBookProgress, isChapterRead } = useReadingProgress();
@@ -158,7 +162,7 @@ const EstudoBiblico = () => {
   const [commentaryError, setCommentaryError] = useState<Record<string, string>>({});
   const commentaryRequestedRef = useRef<Set<string>>(new Set());
 
-  const generateCommentary = useCallback((study: BibleStudy) => {
+  const runGenerateCommentary = useCallback((study: BibleStudy) => {
     if (commentaries[study.book] || commentaryLoading[study.book] || commentaryRequestedRef.current.has(study.book)) return;
     commentaryRequestedRef.current.add(study.book);
     setCommentaryLoading((p) => ({ ...p, [study.book]: true }));
@@ -180,6 +184,24 @@ const EstudoBiblico = () => {
       },
     });
   }, [commentaries, commentaryLoading]);
+
+  const generateCommentary = useCallback((study: BibleStudy) => {
+    requireLoginAction(
+      () => runGenerateCommentary(study),
+      "Entre para gerar o comentário teológico com IA."
+    );
+  }, [requireLoginAction, runGenerateCommentary]);
+
+  const handleTranslationChange = useCallback((code: string) => {
+    if (PUBLIC_BIBLE_TRANSLATIONS.has(code)) {
+      setSelectedTranslation(code);
+      return;
+    }
+    requireLoginAction(
+      () => setSelectedTranslation(code),
+      `Entre para ler a Bíblia na tradução ${code}.`
+    );
+  }, [requireLoginAction, setSelectedTranslation]);
   const filteredStudies = COMPLETE_BIBLE_STUDIES.filter((s) => {
     const matchTestament = studyFilter === "all" || s.testament === studyFilter;
     const q = studySearch.toLowerCase();
@@ -325,7 +347,7 @@ const EstudoBiblico = () => {
                 <span className="font-bold text-[11px] ml-0.5">{showEpigraphs ? "Ativadas" : "Ocultas"}</span>
               </Button>
 
-              <Select value={selectedTranslation} onValueChange={setSelectedTranslation}>
+              <Select value={selectedTranslation} onValueChange={handleTranslationChange}>
                 <SelectTrigger className="w-[170px] sm:w-[210px] h-9 text-xs font-semibold glass-card-gold rounded-full border-amber-500/40 text-foreground shadow-sm">
                   <SelectValue placeholder="Selecione a versão" />
                 </SelectTrigger>

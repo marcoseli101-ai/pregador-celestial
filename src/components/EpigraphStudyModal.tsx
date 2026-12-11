@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 interface EpigraphStudyModalProps {
   open: boolean;
@@ -119,6 +120,7 @@ export const EpigraphStudyModal: React.FC<EpigraphStudyModalProps> = ({
   onOpenAIChat,
 }) => {
   const navigate = useNavigate();
+  const { requireLoginAction } = useRequireAuth();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<EpigraphAnalysis | null>(null);
   const [copied, setCopied] = useState(false);
@@ -137,12 +139,16 @@ export const EpigraphStudyModal: React.FC<EpigraphStudyModalProps> = ({
     async function enrichWithAI() {
       try {
         const token = await getAuthToken();
+        if (!token) {
+          if (isMounted) setLoading(false);
+          return;
+        }
         const res = await fetch(`${SUPABASE_URL}/functions/v1/theology-chat`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             apikey: SUPABASE_PUBLISHABLE_KEY,
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             messages: [
@@ -227,12 +233,14 @@ ${analysis.licoesPraticas.map((l, i) => `${i + 1}. ${l}`).join("\n")}
   };
 
   const handleAskAI = () => {
-    onOpenChange(false);
-    if (onOpenAIChat) {
-      onOpenAIChat(`Poderia me explicar a fundo os mistérios teológicos e aplicações da perícope "${title}" (${rangeRef})?`);
-    } else {
-      navigate(`/gerador-pregacoes?tema=${encodeURIComponent(title)}&texto=${encodeURIComponent(rangeRef)}`);
-    }
+    requireLoginAction(() => {
+      onOpenChange(false);
+      if (onOpenAIChat) {
+        onOpenAIChat(`Poderia me explicar a fundo os mistérios teológicos e aplicações da perícope "${title}" (${rangeRef})?`);
+      } else {
+        navigate(`/gerador-pregacoes?tema=${encodeURIComponent(title)}&texto=${encodeURIComponent(rangeRef)}`);
+      }
+    }, "Entre para aprofundar o estudo com o Assistente Teológico.");
   };
 
   return (

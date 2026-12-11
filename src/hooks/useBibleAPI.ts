@@ -179,12 +179,15 @@ export function useBibleChapter(
       // indisponíveis até o login.
       const edgeUrl = `${SUPABASE_URL}/functions/v1/bible-verse-tools`;
       const token = await getAuthToken();
+      if (!token) {
+        throw new Error(`Faça login para ler a Bíblia na tradução ${trans}.`);
+      }
       const response = await fetch(edgeUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_PUBLISHABLE_KEY,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           action: "get_chapter",

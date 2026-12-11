@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { toast } from "sonner";
 import { ShareVerseImageModal } from "@/components/ShareVerseImageModal";
 import { shareContent } from "@/lib/share";
@@ -73,7 +73,7 @@ export function VerseToolsMenu({
   onRangeChange,
   onClose,
 }: VerseToolsMenuProps) {
-  const { user } = useAuth();
+  const { user, requireLoginAction } = useRequireAuth();
   const [activeTool, setActiveTool] = useState<ActiveTool>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -105,15 +105,19 @@ export function VerseToolsMenu({
   }, [onClose]);
 
   async function callEdgeFunction(action: string, extra: Record<string, any> = {}) {
+    const token = await getAuthToken();
+    if (!token) {
+      toast.error("Faça login para usar esta ferramenta.");
+      return;
+    }
     setLoading(true);
     setResult(null);
     try {
-      const token = await getAuthToken();
       const res = await fetch(EDGE_FUNCTION_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
           apikey: SUPABASE_PUBLISHABLE_KEY,
         },
         body: JSON.stringify({
@@ -147,55 +151,73 @@ export function VerseToolsMenu({
       setResult(null);
       return;
     }
+
+    if (tool === "explain" || tool === "cross_references" || tool === "suggest_themes") {
+      const actionMap = {
+        explain: "explain",
+        cross_references: "cross_references",
+        suggest_themes: "suggest_themes",
+      } as const;
+      requireLoginAction(() => {
+        setActiveTool(tool);
+        setResult(null);
+        void callEdgeFunction(actionMap[tool]);
+      }, "Entre para usar as ferramentas bíblicas com IA.");
+      return;
+    }
+
     setActiveTool(tool);
     setResult(null);
-
-    if (tool === "explain") callEdgeFunction("explain");
-    if (tool === "cross_references") callEdgeFunction("cross_references");
-    if (tool === "suggest_themes") callEdgeFunction("suggest_themes");
   }
 
-  async function handleCompareWith(code: string) {
-    await callEdgeFunction("compare", { compareWith: [code] });
+  function handleCompareWith(code: string) {
+    requireLoginAction(
+      () => callEdgeFunction("compare", { compareWith: [code] }),
+      "Entre para comparar traduções bíblicas."
+    );
   }
 
-  async function handleCompareAll() {
-    await callEdgeFunction("compare", { compareAll: true });
+  function handleCompareAll() {
+    requireLoginAction(
+      () => callEdgeFunction("compare", { compareAll: true }),
+      "Entre para comparar traduções bíblicas."
+    );
   }
 
-  async function handleHighlight(color: string) {
-    if (!user) { toast.error("Faça login para marcar versículos"); return; }
-    try {
-      const start = verseNumber;
-      const end = isRange && verseEnd ? verseEnd : verseNumber;
-      const records = [];
-      for (let v = start; v <= end; v++) {
-        records.push({
-          user_id: user.id,
-          book: bookSlug,
-          chapter,
-          verse: v,
-          verse_end: isRange ? end : null,
-          translation_code: translationCode,
-          color,
-        });
+  function handleHighlight(color: string) {
+    requireLoginAction(async (authedUser) => {
+      try {
+        const start = verseNumber;
+        const end = isRange && verseEnd ? verseEnd : verseNumber;
+        const records = [];
+        for (let v = start; v <= end; v++) {
+          records.push({
+            user_id: authedUser.id,
+            book: bookSlug,
+            chapter,
+            verse: v,
+            verse_end: isRange ? end : null,
+            translation_code: translationCode,
+            color,
+          });
+        }
+
+        const { error } = await (supabase as any).from("bible_user_highlights").upsert(
+          records,
+          { onConflict: "user_id,book,chapter,verse,translation_code" }
+        );
+        if (error) throw error;
+        const colorLabel = HIGHLIGHT_COLORS.find(c => c.name === color)?.label || color;
+        toast.success(
+          isRange
+            ? `${totalVersesCount} versículos (${refHeader}) marcados com ${colorLabel}!`
+            : `Versículo marcado com ${colorLabel}!`
+        );
+        setActiveTool(null);
+      } catch (err: any) {
+        toast.error(err.message || "Erro ao marcar");
       }
-
-      const { error } = await (supabase as any).from("bible_user_highlights").upsert(
-        records,
-        { onConflict: "user_id,book,chapter,verse,translation_code" }
-      );
-      if (error) throw error;
-      const colorLabel = HIGHLIGHT_COLORS.find(c => c.name === color)?.label || color;
-      toast.success(
-        isRange
-          ? `${totalVersesCount} versículos (${refHeader}) marcados com ${colorLabel}!`
-          : `Versículo marcado com ${colorLabel}!`
-      );
-      setActiveTool(null);
-    } catch (err: any) {
-      toast.error(err.message || "Erro ao marcar");
-    }
+    }, "Entre para marcar versículos.");
   }
 
   async function handleRemoveHighlight() {
@@ -218,30 +240,32 @@ export function VerseToolsMenu({
     }
   }
 
-  async function handleSaveNote() {
-    if (!user) { toast.error("Faça login para anotar"); return; }
+  function handleSaveNote() {
     if (!noteText.trim()) { toast.error("Escreva algo antes de salvar"); return; }
-    try {
-      const { error } = await (supabase as any).from("bible_user_notes").upsert(
-        {
-          user_id: user.id,
-          book: bookSlug,
-          chapter,
-          verse: verseNumber,
-          verse_end: isRange ? verseEnd : null,
-          translation_code: translationCode,
-          note_text: noteText.trim(),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,book,chapter,verse,translation_code" }
-      );
-      if (error) throw error;
-      toast.success(isRange ? `Anotação salva para ${refHeader}!` : "Anotação salva!");
-      setActiveTool(null);
-      setNoteText("");
-    } catch (err: any) {
-      toast.error(err.message || "Erro ao salvar");
-    }
+    const trimmed = noteText.trim();
+    requireLoginAction(async (authedUser) => {
+      try {
+        const { error } = await (supabase as any).from("bible_user_notes").upsert(
+          {
+            user_id: authedUser.id,
+            book: bookSlug,
+            chapter,
+            verse: verseNumber,
+            verse_end: isRange ? verseEnd : null,
+            translation_code: translationCode,
+            note_text: trimmed,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,book,chapter,verse,translation_code" }
+        );
+        if (error) throw error;
+        toast.success(isRange ? `Anotação salva para ${refHeader}!` : "Anotação salva!");
+        setActiveTool(null);
+        setNoteText("");
+      } catch (err: any) {
+        toast.error(err.message || "Erro ao salvar");
+      }
+    }, "Entre para salvar sua anotação no versículo.");
   }
 
   function handleCopy() {
