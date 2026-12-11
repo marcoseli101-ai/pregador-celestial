@@ -45,6 +45,8 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/area-pregador" className="hover:text-foreground transition-colors">Área do Pregador</Link></li>
               <li><Link to="/login" className="hover:text-foreground transition-colors">Entrar / Cadastrar</Link></li>
+              <li><Link to="/privacidade" className="hover:text-foreground transition-colors">Política de Privacidade</Link></li>
+              <li><Link to="/termos" className="hover:text-foreground transition-colors">Termos de Uso</Link></li>
             </ul>
           </div>
         </div>
