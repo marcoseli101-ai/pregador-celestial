@@ -87,10 +87,10 @@ const Termos = () => {
                 Estes termos podem ser atualizados periodicamente para refletir melhorias no
                 serviço. Para dúvidas ou solicitações, escreva para{" "}
                 <a
-                  href="mailto:contato@pregador.site"
+                  href="mailto:pregadorcelestial@gmail.com"
                   className="text-amber-500 hover:underline font-medium inline-flex items-center gap-1"
                 >
-                  <Mail className="h-3.5 w-3.5" /> contato@pregador.site
+                  <Mail className="h-3.5 w-3.5" /> pregadorcelestial@gmail.com
                 </a>
                 .
               </p>

@@ -88,10 +88,10 @@ const Privacidade = () => {
                 Em caso de dúvidas sobre esta Política de Privacidade ou sobre seus dados, entre em
                 contato pelo e-mail{" "}
                 <a
-                  href="mailto:contato@pregador.site"
+                  href="mailto:pregadorcelestial@gmail.com"
                   className="text-amber-500 hover:underline font-medium inline-flex items-center gap-1"
                 >
-                  <Mail className="h-3.5 w-3.5" /> contato@pregador.site
+                  <Mail className="h-3.5 w-3.5" /> pregadorcelestial@gmail.com
                 </a>{" "}
                 ou acesse{" "}
                 <a
