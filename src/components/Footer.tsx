@@ -9,7 +9,7 @@ export function Footer() {
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-gold">
-                <BookOpen className="h-4 w-4 text-background" />
+                <BookOpen className="h-4 w-4 text-foreground dark:text-background" />
               </div>
               <span className="font-serif text-lg font-bold tracking-wide text-foreground">
                 PREGADOR <span className="text-gradient-gold font-extrabold">FIEL</span>

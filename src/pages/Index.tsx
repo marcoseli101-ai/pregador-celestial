@@ -143,7 +143,7 @@ const Index = () => {
             {/* Sacred Top Badge */}
             <motion.div custom={0} variants={fadeUp} className="mb-6">
               <motion.span
-                className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-5 py-1.5 text-xs sm:text-sm font-semibold text-amber-500 shadow-sm backdrop-blur-md"
+                className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-5 py-1.5 text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-400 shadow-sm backdrop-blur-md"
                 whileHover={{ scale: 1.05, boxShadow: "0 0 25px rgba(245, 158, 11, 0.35)" }}
               >
                 <Star className="h-3.5 w-3.5 animate-[pulse_2s_ease-in-out_infinite]" /> Estudo Bíblico, Devoção e Preparo Ministerial
@@ -174,7 +174,7 @@ const Index = () => {
             <motion.div custom={2} variants={fadeUp} className="flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link to="/biblioteca">
                 <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
-                  <Button size="lg" className="glow-btn-gold text-background font-bold gap-2 text-base px-9 py-6 rounded-2xl relative overflow-hidden group">
+                  <Button size="lg" className="glow-btn-gold text-foreground dark:text-background font-bold gap-2 text-base px-9 py-6 rounded-2xl relative overflow-hidden group">
                     <BookOpen className="h-5 w-5" /> Explorar pregações
                   </Button>
                 </motion.div>
@@ -348,7 +348,7 @@ const Index = () => {
                           {f.desc}
                         </p>
                       </div>
-                      <div className="mt-5 flex items-center text-xs font-bold text-amber-500 gap-1 group-hover:gap-2 transition-all">
+                      <div className="mt-5 flex items-center text-xs font-bold text-amber-700 dark:text-amber-400 gap-1 group-hover:gap-2 transition-all">
                         Acessar Ferramenta <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                       </div>
                     </CardContent>
@@ -515,7 +515,7 @@ const Index = () => {
                         <div className="flex gap-3 justify-center flex-wrap">
                           <Link to="/devocional">
                             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-                              <Button className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold">
+                              <Button className="bg-gradient-gold text-foreground dark:text-background hover:opacity-90 gap-2 shadow-gold">
                                 Ler Devocional Completo <ArrowRight className="h-4 w-4" />
                               </Button>
                             </motion.div>
@@ -523,7 +523,7 @@ const Index = () => {
                           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
                             <Button
                               variant="outline"
-                              className="gap-2 border-[hsl(142,70%,45%/0.5)] text-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,45%/0.1)]"
+                              className="gap-2 border-emerald-600/40 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                               onClick={() => {
                                 const shareText = `📖 Devocional de Hoje\n\n${devotional?.titulo || ""}\n\n${(devotional?.conteudo || (devotional as any)?.content || "").slice(0, 400)}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`;
                                 requireLoginAction(
@@ -562,14 +562,14 @@ const Index = () => {
                                   "Entre para gerar e ler o devocional de hoje."
                                 )
                               }
-                              className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                              className="bg-gradient-gold text-foreground dark:text-background hover:opacity-90 gap-2 shadow-gold"
                             >
                               Entrar para gerar <ArrowRight className="h-4 w-4" />
                             </Button>
                           ) : (
                             <Button
                               onClick={() => void refetchDevotional()}
-                              className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                              className="bg-gradient-gold text-foreground dark:text-background hover:opacity-90 gap-2 shadow-gold"
                             >
                               Gerar Devocional <ArrowRight className="h-4 w-4" />
                             </Button>
@@ -591,7 +591,7 @@ const Index = () => {
       </section>
 
       {/* Testimonials — Enhanced with glass morphism */}
-      <section className="py-24 bg-gradient-celestial text-primary-foreground relative overflow-hidden">
+      <section className="py-24 bg-muted/40 dark:bg-gradient-celestial text-foreground border-y border-border/40 relative overflow-hidden">
         {/* Decorative orbs — more vibrant */}
         <motion.div
           className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-[hsl(38,70%,55%/0.12)]"
@@ -617,10 +617,10 @@ const Index = () => {
             variants={stagger}
             className="text-center mb-14"
           >
-            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold sm:text-4xl">
+            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold sm:text-4xl text-foreground">
               Impacto no <span className="text-gradient-gold">Ministério</span>
             </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="mt-3 text-primary-foreground/70 max-w-xl mx-auto">
+            <motion.p custom={1} variants={fadeUp} className="mt-3 text-muted-foreground max-w-xl mx-auto">
               Veja como pregadores estão sendo transformados pela plataforma.
             </motion.p>
           </motion.div>
@@ -635,7 +635,7 @@ const Index = () => {
                 transition={{ delay: i * 0.2, duration: 0.8, type: "spring", stiffness: 120 }}
                 whileHover={{ y: -4, transition: { duration: 0.4 } }}
               >
-                <Card className="bg-primary-foreground/12 border-primary-foreground/15 text-primary-foreground backdrop-blur-lg h-full hover:bg-primary-foreground/18 transition-colors duration-500">
+                <Card className="glass-card border-border/80 text-card-foreground h-full hover:border-amber-500/40 transition-colors duration-300">
                   <CardContent className="p-7">
                     <div className="flex gap-1.5 mb-4">
                       {[...Array(5)].map((_, j) => (
@@ -650,14 +650,14 @@ const Index = () => {
                         </motion.div>
                       ))}
                     </div>
-                    <p className="text-sm italic mb-5 text-primary-foreground/85 leading-relaxed">"{t.text}"</p>
+                    <p className="text-sm italic mb-5 text-foreground/90 leading-relaxed">"{t.text}"</p>
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-gold text-background font-bold text-sm">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-gold text-foreground dark:text-background font-bold text-sm">
                         {t.name.charAt(0)}
                       </div>
                       <div>
-                        <p className="font-serif font-semibold text-sm">{t.name}</p>
-                        <p className="text-xs text-primary-foreground/55">{t.role}</p>
+                        <p className="font-serif font-semibold text-sm text-foreground">{t.name}</p>
+                        <p className="text-xs text-muted-foreground">{t.role}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -692,7 +692,7 @@ const Index = () => {
           <motion.div custom={3} variants={fadeUp}>
             <Link to="/login">
               <motion.div whileHover={{ scale: 1.07, y: -3 }} whileTap={{ scale: 0.97 }}>
-                <Button size="lg" className="bg-gradient-gold text-background hover:opacity-90 gap-2 text-lg px-12 py-6 shadow-gold relative overflow-hidden group">
+                <Button size="lg" className="bg-gradient-gold text-foreground dark:text-background hover:opacity-90 gap-2 text-lg px-12 py-6 shadow-gold relative overflow-hidden group">
                   <span className="absolute inset-0 bg-[hsl(0,0%,100%/0.15)] translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 skew-x-[-20deg]" />
                   Começar Agora <ArrowRight className="h-5 w-5" />
                 </Button>

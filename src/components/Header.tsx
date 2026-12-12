@@ -100,7 +100,7 @@ export function Header() {
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-gold shadow-gold group-hover:scale-105 transition-transform duration-200">
-              <BookOpen className="h-5 w-5 text-background" />
+              <BookOpen className="h-5 w-5 text-foreground dark:text-background" />
             </div>
             <div className="flex flex-col">
               <span className="font-serif text-lg font-bold tracking-wide text-foreground flex items-center gap-1.5">
@@ -116,7 +116,7 @@ export function Header() {
               className={cn(
                 "rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 hover:bg-accent/10 hover:text-foreground",
                 location.pathname === "/"
-                  ? "bg-amber-500/15 text-amber-500 font-semibold"
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold"
                   : "text-muted-foreground"
               )}
             >
@@ -132,7 +132,7 @@ export function Header() {
                       className={cn(
                         "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 hover:bg-accent/10 hover:text-foreground outline-none",
                         active
-                          ? "bg-amber-500/15 text-amber-500 font-semibold"
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold"
                           : "text-muted-foreground"
                       )}
                     >
@@ -157,7 +157,7 @@ export function Header() {
                             className={cn(
                               "flex items-start gap-3 p-2.5 rounded-xl cursor-pointer transition-colors duration-150",
                               itemActive
-                                ? "bg-amber-500/15 text-amber-500 font-medium"
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 font-medium"
                                 : "hover:bg-accent/10 text-foreground"
                             )}
                           >
@@ -165,7 +165,7 @@ export function Header() {
                               className={cn(
                                 "flex h-8 w-8 items-center justify-center rounded-lg shrink-0 mt-0.5",
                                 itemActive
-                                  ? "bg-amber-500 text-background"
+                                  ? "bg-amber-500 text-foreground dark:text-background"
                                   : "bg-accent/10 text-accent"
                               )}
                             >
@@ -216,10 +216,10 @@ export function Header() {
                   { id: "abrir-assistente" }
                 )
               }
-              className="hidden lg:flex gap-1.5 text-xs text-amber-500 font-bold hover:bg-amber-500/15 border border-amber-500/40 rounded-full px-3.5 h-8 bg-amber-500/10 shadow-sm transition-all"
+              className="hidden lg:flex gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-bold hover:bg-amber-500/15 border border-amber-500/40 rounded-full px-3.5 h-8 bg-amber-500/10 shadow-sm transition-all"
               title="Abrir Assistente Teológico"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+              <Sparkles className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 animate-pulse" />
               Assistente
             </Button>
 
@@ -228,10 +228,10 @@ export function Header() {
               size="sm"
               data-tour="tour-button"
               onClick={openTourMenu}
-              className="flex gap-1.5 text-xs text-amber-500 font-semibold hover:bg-amber-500/15 border border-amber-500/30 rounded-full px-2.5 sm:px-3 h-8"
+              className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-semibold hover:bg-amber-500/15 border border-amber-500/30 rounded-full px-2.5 sm:px-3 h-8"
               title="Ver Novidades e Tutorial da Plataforma"
             >
-              <Lightbulb className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+              <Lightbulb className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 animate-pulse" />
               <span className="hidden sm:inline">Novidades</span>
             </Button>
 
@@ -282,7 +282,7 @@ export function Header() {
                 <Button
                   size="sm"
                   onClick={() => openLogin()}
-                  className="bg-gradient-gold text-background hover:opacity-90 font-semibold text-xs h-8 rounded-full px-3.5 shadow-gold"
+                  className="bg-gradient-gold text-foreground dark:text-background hover:opacity-90 font-semibold text-xs h-8 rounded-full px-3.5 shadow-gold"
                 >
                   Cadastrar
                 </Button>
