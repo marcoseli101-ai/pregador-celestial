@@ -21,7 +21,7 @@ const friendlyError = (msg: string): string => {
     return "Nenhum cadastro encontrado com este e-mail. Crie sua conta na aba 'Cadastrar'.";
   }
   if (m.includes("user already registered") || m.includes("already registered") || m.includes("already exists")) {
-    return "Este e-mail já está cadastrado. Tente entrar com sua senha ou recupere o acesso.";
+    return "Você já tem uma conta com este e-mail. Entre com seu e-mail e senha ou com o Google.";
   }
   if (m.includes("password should be") || m.includes("weak_password")) {
     return "A senha deve ter pelo menos 6 caracteres.";

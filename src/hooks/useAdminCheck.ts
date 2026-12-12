@@ -14,16 +14,33 @@ export function useAdminCheck() {
       return;
     }
 
+    let cancelled = false;
+    setLoading(true);
+
     const check = async () => {
-      const { data, error } = await supabase.rpc("has_role", {
-        _user_id: user.id,
-        _role: "admin",
-      });
-      setIsAdmin(!error && data === true);
-      setLoading(false);
+      try {
+        const { data, error } = await supabase.rpc("has_role", {
+          _user_id: user.id,
+          _role: "admin",
+        });
+        if (!cancelled) {
+          setIsAdmin(!error && data === true);
+        }
+      } catch {
+        if (!cancelled) {
+          setIsAdmin(false);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     };
 
     check();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   return { isAdmin, loading };

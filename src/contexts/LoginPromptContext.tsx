@@ -202,7 +202,7 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
       return "Nenhuma conta encontrada com este e-mail. Crie uma conta na aba 'Cadastrar'.";
     }
     if (m.includes("user already registered") || m.includes("already registered") || m.includes("already exists")) {
-      return "Este e-mail já está cadastrado. Tente entrar com sua senha.";
+      return "Você já tem uma conta com este e-mail. Entre com seu e-mail e senha ou com o Google.";
     }
     if (m.includes("password should be") || m.includes("weak_password")) {
       return "A senha deve ter pelo menos 6 caracteres.";
