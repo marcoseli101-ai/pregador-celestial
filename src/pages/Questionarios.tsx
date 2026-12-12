@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { RankingPanel } from "@/components/RankingPanel";
 import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { usePersistedState, clearPersistedState } from "@/hooks/usePersistedState";
 
 const POINTS_BY_LEVEL: Record<string, number> = { "Fácil": 1, "Médio": 3, "Difícil": 5 };
@@ -27,7 +27,7 @@ type Question = {
 const GENERATE_QUIZ_URL = `${SUPABASE_URL}/functions/v1/generate-quiz`;
 
 const Questionarios = () => {
-  const { user } = useAuth();
+  const { user, requireLoginAction } = useRequireAuth();
   const [nivel, setNivel] = usePersistedState<Nivel | null>("quiz:nivel", null);
   const [currentQuestion, setCurrentQuestion] = usePersistedState<Question | null>("quiz:currentQuestion", null);
   const [selected, setSelected] = usePersistedState<number | null>("quiz:selected", null);
@@ -73,11 +73,13 @@ const Questionarios = () => {
   }, []);
 
   const startGame = (selectedNivel: Nivel) => {
-    setNivel(selectedNivel);
-    setScore(0);
-    setTotal(0);
-    setAnsweredQuestions([]);
-    fetchQuestion(selectedNivel, []);
+    requireLoginAction(() => {
+      setNivel(selectedNivel);
+      setScore(0);
+      setTotal(0);
+      setAnsweredQuestions([]);
+      void fetchQuestion(selectedNivel, []);
+    }, "Entre para iniciar o questionário bíblico com IA.");
   };
 
   const handleAnswer = (idx: number) => {
@@ -100,7 +102,9 @@ const Questionarios = () => {
 
   const nextQuestion = () => {
     if (!nivel) return;
-    fetchQuestion(nivel, answeredQuestions);
+    requireLoginAction(() => {
+      void fetchQuestion(nivel, answeredQuestions);
+    }, "Entre para gerar a próxima pergunta com IA.");
   };
 
   const backToMenu = () => {

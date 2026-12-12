@@ -27,6 +27,8 @@ import Marcadores from "./pages/Marcadores";
 import HarpaCrista from "./pages/HarpaCrista";
 import Downloads from "./pages/Downloads";
 import EscolaBiblica from "./pages/EscolaBiblica";
+import Privacidade from "./pages/Privacidade";
+import Termos from "./pages/Termos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -62,6 +64,8 @@ const App = () => (
                   <Route path="/downloads" element={<Downloads />} />
                   <Route path="/ebd" element={<EscolaBiblica />} />
                   <Route path="/escola-biblica" element={<Navigate to="/ebd" replace />} />
+                  <Route path="/privacidade" element={<Privacidade />} />
+                  <Route path="/termos" element={<Termos />} />
                 </Route>
                 <Route element={<AdminRoute><Layout /></AdminRoute>}>
                   <Route path="/admin" element={<Admin />} />

@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLoginPrompt } from "@/contexts/LoginPromptContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { SlideGeneratorModal } from "./SlideGeneratorModal";
 import { AudioPlayerModal } from "./AudioPlayerModal";
 import { shareContent } from "@/lib/share";
@@ -20,8 +19,7 @@ interface ContentActionsProps {
 }
 
 export function ContentActions({ content, title = "Pregador Fiel", contentType = "geral", compact = false, className = "", hideSave = false }: ContentActionsProps) {
-  const { user } = useAuth();
-  const { requireLogin } = useLoginPrompt();
+  const { requireLoginAction } = useRequireAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [slidesOpen, setSlidesOpen] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
@@ -91,22 +89,37 @@ export function ContentActions({ content, title = "Pregador Fiel", contentType =
     }
   };
 
-  const handleSave = async () => {
-    if (!requireLogin()) return;
-    setIsSaving(true);
-    const { error } = await supabase.from("saved_content").insert({
-      user_id: user!.id,
-      title,
-      content,
-      content_type: contentType,
-    });
-    if (error) {
-      console.error(error);
-      toast.error("Erro ao salvar conteúdo.");
-    } else {
-      toast.success("Salvo na Área do Pregador!");
-    }
-    setIsSaving(false);
+  const handleSave = () => {
+    requireLoginAction(async (authedUser) => {
+      setIsSaving(true);
+      const { error } = await supabase.from("saved_content").insert({
+        user_id: authedUser.id,
+        title,
+        content,
+        content_type: contentType,
+      });
+      if (error) {
+        console.error(error);
+        toast.error("Erro ao salvar conteúdo.");
+      } else {
+        toast.success("Salvo na Área do Pregador!");
+      }
+      setIsSaving(false);
+    }, "Entre para salvar na Área do Pregador.");
+  };
+
+  const handleOpenAudio = () => {
+    requireLoginAction(
+      () => setAudioOpen(true),
+      "Entre para ouvir a narração em áudio com IA."
+    );
+  };
+
+  const handleOpenSlides = () => {
+    requireLoginAction(
+      () => setSlidesOpen(true),
+      "Entre para gerar slides com IA."
+    );
   };
 
   if (!content) return null;
@@ -123,7 +136,7 @@ export function ContentActions({ content, title = "Pregador Fiel", contentType =
         <Button variant="ghost" size="icon" onClick={handlePDF} title="Gerar PDF">
           <FileDown className="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => setAudioOpen(true)} title="Ouvir">
+        <Button variant="ghost" size="icon" onClick={handleOpenAudio} title="Ouvir">
           <Volume2 className="h-4 w-4" />
         </Button>
         {!hideSave && (
@@ -131,7 +144,7 @@ export function ContentActions({ content, title = "Pregador Fiel", contentType =
             <Save className="h-4 w-4" />
           </Button>
         )}
-        <Button variant="ghost" size="icon" onClick={() => setSlidesOpen(true)} title="Gerar Slides">
+        <Button variant="ghost" size="icon" onClick={handleOpenSlides} title="Gerar Slides">
           <Presentation className="h-4 w-4" />
         </Button>
         <SlideGeneratorModal content={content} open={slidesOpen} onClose={() => setSlidesOpen(false)} />
@@ -151,7 +164,7 @@ export function ContentActions({ content, title = "Pregador Fiel", contentType =
       <Button variant="outline" size="sm" onClick={handlePDF} className="gap-1.5">
         <FileDown className="h-4 w-4" /> Gerar PDF
       </Button>
-      <Button variant="outline" size="sm" onClick={() => setAudioOpen(true)} className="gap-1.5">
+      <Button variant="outline" size="sm" onClick={handleOpenAudio} className="gap-1.5">
         <Volume2 className="h-4 w-4" /> Ouvir
       </Button>
       {!hideSave && (
@@ -159,7 +172,7 @@ export function ContentActions({ content, title = "Pregador Fiel", contentType =
           <Save className="h-4 w-4" /> Salvar
         </Button>
       )}
-      <Button variant="outline" size="sm" onClick={() => setSlidesOpen(true)} className="gap-1.5">
+      <Button variant="outline" size="sm" onClick={handleOpenSlides} className="gap-1.5">
         <Presentation className="h-4 w-4" /> Slides
       </Button>
       <SlideGeneratorModal content={content} open={slidesOpen} onClose={() => setSlidesOpen(false)} />

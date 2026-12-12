@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
 import { Mail, Lock, User as UserIcon, LogIn } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -7,9 +8,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
+type PendingAuthAction = (authedUser: User) => void | Promise<void>;
+
 interface LoginPromptContextType {
   /** Returns true if user is logged in. Opens login dialog otherwise and returns false. */
   requireLogin: (message?: string) => boolean;
+  /** Runs `action` immediately if authenticated, or opens login modal and runs it once authenticated. */
+  requireLoginAction: (action: PendingAuthAction, message?: string) => void;
   openLogin: (message?: string) => void;
   closeLogin: () => void;
 }
@@ -19,21 +24,68 @@ const LoginPromptContext = createContext<LoginPromptContextType | undefined>(und
 export function LoginPromptProvider({ children }: { children: ReactNode }) {
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
   const [open, setOpen] = useState(false);
+  const [promptMessage, setPromptMessage] = useState<string | null>(null);
   const [tab, setTab] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const pendingActionRef = useRef<PendingAuthAction | null>(null);
 
-  const openLogin = useCallback(() => setOpen(true), []);
-  const closeLogin = useCallback(() => setOpen(false), []);
+  const openLogin = useCallback((message?: string) => {
+    setPromptMessage(message ?? null);
+    setOpen(true);
+  }, []);
+
+  const closeLogin = useCallback(() => {
+    setOpen(false);
+    setPromptMessage(null);
+    pendingActionRef.current = null;
+  }, []);
 
   const requireLogin = useCallback(
-    (_message?: string) => {
+    (message?: string) => {
       if (user) return true;
+      setPromptMessage(message ?? null);
       setOpen(true);
       return false;
+    },
+    [user]
+  );
+
+  const requireLoginAction = useCallback(
+    (action: PendingAuthAction, message?: string) => {
+      if (user) {
+        void action(user);
+        return;
+      }
+      pendingActionRef.current = action;
+      setPromptMessage(message ?? null);
+      setOpen(true);
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    if (user && pendingActionRef.current) {
+      const pending = pendingActionRef.current;
+      pendingActionRef.current = null;
+      setOpen(false);
+      setPromptMessage(null);
+      void pending(user);
+    }
+  }, [user]);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setOpen(nextOpen);
+      if (!nextOpen) {
+        setPromptMessage(null);
+        if (!user) {
+          pendingActionRef.current = null;
+        }
+      }
     },
     [user]
   );
@@ -114,14 +166,14 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <LoginPromptContext.Provider value={{ requireLogin, openLogin, closeLogin }}>
+    <LoginPromptContext.Provider value={{ requireLogin, requireLoginAction, openLogin, closeLogin }}>
       {children}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl text-center">Entre para continuar</DialogTitle>
             <DialogDescription className="text-center">
-              Salve seus estudos e acesse seu histórico em qualquer lugar.
+              {promptMessage || "Salve seus estudos e acesse seu histórico em qualquer lugar."}
             </DialogDescription>
           </DialogHeader>
           <Tabs value={tab} onValueChange={setTab}>

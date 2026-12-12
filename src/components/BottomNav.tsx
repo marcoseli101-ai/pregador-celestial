@@ -27,7 +27,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLoginPrompt } from "@/contexts/LoginPromptContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useAppTour } from "@/components/tour/AppTourProvider";
 import { BiblicalAIChatModal } from "@/components/BiblicalAIChatModal";
@@ -37,7 +37,7 @@ export const BottomNav: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const { user, signOut } = useAuth();
-  const { openLogin } = useLoginPrompt();
+  const { openLogin, requireLoginAction } = useRequireAuth();
   const { isAdmin } = useAdminCheck();
   const { openTourMenu } = useAppTour();
 
@@ -115,7 +115,12 @@ export const BottomNav: React.FC = () => {
           {/* 3. Central Glowing Chat Orb (Assistente Teológico) */}
           <button
             type="button"
-            onClick={() => setAiChatOpen(true)}
+            onClick={() =>
+              requireLoginAction(
+                () => setAiChatOpen(true),
+                "Entre para conversar com o Assistente Teológico."
+              )
+            }
             className="group relative -top-3 flex flex-col items-center justify-center shrink-0 px-2 active:scale-95 transition-transform"
             aria-label="Abrir Assistente Teológico"
           >

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { motion } from "framer-motion";
 import { BookOpen, GraduationCap, ChevronRight, CheckCircle2, Lock, MessageCircle, Send, Loader2, ChevronDown, FileText, Download, Eye } from "lucide-react";
@@ -886,6 +887,7 @@ type ChatMsg = { role: "user" | "assistant"; content: string };
 const CHAT_URL = `${SUPABASE_URL}/functions/v1/theology-chat`;
 
 const CursoTeologia = () => {
+  const { requireLoginAction } = useRequireAuth();
   const [activeModule, setActiveModule] = usePersistedState<number>("curso:activeModule", 0);
   const [activeLesson, setActiveLesson] = usePersistedState<number>("curso:activeLesson", 0);
   const [completedLessons, setCompletedLessons] = usePersistedState<string[]>("theology-completed", []);
@@ -953,9 +955,7 @@ const CursoTeologia = () => {
   };
 
 
-  const sendChat = async () => {
-    const text = chatInput.trim();
-    if (!text || chatLoading) return;
+  const executeSendChat = async (text: string) => {
     const userMsg: ChatMsg = { role: "user", content: text };
     const allMessages = [...chatMessages, userMsg];
     setChatMessages(allMessages);
@@ -1020,6 +1020,15 @@ const CursoTeologia = () => {
     } finally {
       setChatLoading(false);
     }
+  };
+
+  const sendChat = () => {
+    const text = chatInput.trim();
+    if (!text || chatLoading) return;
+    requireLoginAction(
+      () => executeSendChat(text),
+      "Entre para usar o chat do curso de teologia."
+    );
   };
 
   const getTypeColor = (type: string) => {

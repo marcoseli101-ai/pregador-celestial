@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { Presentation, ChevronLeft, ChevronRight, X, FileText, File, Loader2, Sun, Moon, Palette, Maximize, Minimize, Timer, TimerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -133,6 +134,7 @@ interface SlideGeneratorModalProps {
 }
 
 export function SlideGeneratorModal({ content, open, onClose }: SlideGeneratorModalProps) {
+  const { requireLoginAction } = useRequireAuth();
   const [loading, setLoading] = useState(false);
   const [slideData, setSlideData] = useState<SlideData | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -242,8 +244,10 @@ export function SlideGeneratorModal({ content, open, onClose }: SlideGeneratorMo
   }, [content, onClose]);
 
   const handleThemeSelect = (t: ThemeKey) => {
-    setTheme(t);
-    generate();
+    requireLoginAction(() => {
+      setTheme(t);
+      void generate();
+    }, "Entre para gerar slides com IA.");
   };
 
   const getColors = (slideType: SlideType) => {

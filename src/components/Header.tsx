@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLoginPrompt } from "@/contexts/LoginPromptContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useAppTour } from "@/components/tour/AppTourProvider";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
@@ -41,7 +41,7 @@ export function Header() {
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const location = useLocation();
   const { user, signOut } = useAuth();
-  const { openLogin } = useLoginPrompt();
+  const { openLogin, requireLoginAction } = useRequireAuth();
   const { isAdmin } = useAdminCheck();
   const { openTourMenu } = useAppTour();
 
@@ -198,11 +198,16 @@ export function Header() {
               </kbd>
             </Button>
 
-            {/* Novidades / Tour Button */}
+            {/* Assistente Teológico Button */}
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setAiChatOpen(true)}
+              onClick={() =>
+                requireLoginAction(
+                  () => setAiChatOpen(true),
+                  "Entre para conversar com o Assistente Teológico."
+                )
+              }
               className="hidden lg:flex gap-1.5 text-xs text-amber-500 font-bold hover:bg-amber-500/15 border border-amber-500/40 rounded-full px-3.5 h-8 bg-amber-500/10 shadow-sm transition-all"
               title="Abrir Assistente Teológico"
             >

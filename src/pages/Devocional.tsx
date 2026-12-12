@@ -5,8 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLoginPrompt } from "@/contexts/LoginPromptContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ContentActions } from "@/components/ContentActions";
 import { shareContent } from "@/lib/share";
 import { BibleVerseLink } from "@/components/BibleVerseLink";
@@ -23,9 +22,8 @@ interface SavedDevotional {
 type Tab = "hoje" | "historico" | "salvos";
 
 const Devocional = () => {
-  const { user } = useAuth();
-  const { requireLogin } = useLoginPrompt();
-  const { devotional, loading, generating, error } = useDailyDevotional();
+  const { user, requireLoginAction } = useRequireAuth();
+  const { devotional, loading, generating, error, notGeneratedYet, refetch } = useDailyDevotional();
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
@@ -77,26 +75,27 @@ const Devocional = () => {
     if (activeTab === "historico") fetchHistory();
   }, [activeTab, fetchSaved, fetchHistory]);
 
-  const handleSave = async () => {
-    if (!requireLogin()) return;
+  const handleSave = () => {
     if (!devotional && !viewingHistory) return;
-    setIsSaving(true);
-    const contentToSave = viewingHistory?.conteudo || devotional?.conteudo || "";
-    const dateToSave = viewingHistory
-      ? new Date(viewingHistory.data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-      : today;
-    const { error } = await supabase.from("saved_devotionals").insert({
-      user_id: user.id,
-      content: contentToSave,
-      date_label: dateToSave,
-    });
-    if (error) {
-      toast.error("Erro ao salvar devocional.");
-      console.error(error);
-    } else {
-      toast.success("Devocional salvo com sucesso!");
-    }
-    setIsSaving(false);
+    requireLoginAction(async (authedUser) => {
+      setIsSaving(true);
+      const contentToSave = viewingHistory?.conteudo || devotional?.conteudo || "";
+      const dateToSave = viewingHistory
+        ? new Date(viewingHistory.data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+        : today;
+      const { error } = await supabase.from("saved_devotionals").insert({
+        user_id: authedUser.id,
+        content: contentToSave,
+        date_label: dateToSave,
+      });
+      if (error) {
+        toast.error("Erro ao salvar devocional.");
+        console.error(error);
+      } else {
+        toast.success("Devocional salvo com sucesso!");
+      }
+      setIsSaving(false);
+    }, "Entre para salvar este devocional.");
   };
 
   const handleDelete = async (id: string) => {
@@ -209,7 +208,12 @@ const Devocional = () => {
               variant="outline"
               size="sm"
               className="gap-1.5 border-[hsl(142,70%,45%/0.5)] text-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,45%/0.1)]"
-              onClick={() => shareWhatsApp(text)}
+              onClick={() =>
+                requireLoginAction(
+                  () => shareWhatsApp(text),
+                  "Entre para compartilhar o devocional do dia."
+                )
+              }
             >
               <Share2 className="h-4 w-4" /> WhatsApp
             </Button>
@@ -328,6 +332,49 @@ const Devocional = () => {
                 <CardContent className="p-10 text-center space-y-4">
                   <p className="text-destructive font-medium">Não foi possível carregar o devocional.</p>
                   <p className="text-sm text-muted-foreground">{error}</p>
+                </CardContent>
+              </Card>
+            )}
+
+            {!loading && !generating && !error && !devotional && (
+              <Card className="shadow-celestial border-gold/20">
+                <CardContent className="p-10 text-center space-y-4">
+                  <Sparkles className="h-9 w-9 text-amber-500 mx-auto" />
+                  <p className="font-serif text-lg font-semibold text-foreground">
+                    O devocional de hoje ainda não foi gerado
+                  </p>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    {user
+                      ? "Clique abaixo para gerar o devocional inédito de hoje."
+                      : "Entre na sua conta para gerar o devocional de hoje ou navegue pelo histórico abaixo."}
+                  </p>
+                  <div className="flex justify-center gap-3 flex-wrap pt-1">
+                    {!user ? (
+                      <Button
+                        onClick={() =>
+                          requireLoginAction(
+                            () => {
+                              void refetch();
+                            },
+                            "Entre para gerar o devocional de hoje."
+                          )
+                        }
+                        className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                      >
+                        Entrar
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => void refetch()}
+                        className="bg-gradient-gold text-background hover:opacity-90 gap-2 shadow-gold"
+                      >
+                        Gerar devocional de hoje
+                      </Button>
+                    )}
+                    <Button variant="outline" onClick={() => setActiveTab("historico")}>
+                      Ver histórico
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             )}

@@ -22,8 +22,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ShareVerseImageModal } from "@/components/ShareVerseImageModal";
-import { SUPABASE_URL } from "@/integrations/supabase/client";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getAuthToken } from "@/lib/auth-helpers";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 interface FloatingVerseActionDockProps {
   bookName: string;
@@ -63,6 +64,7 @@ export const FloatingVerseActionDock: React.FC<FloatingVerseActionDockProps> = (
   onClear,
   onOpenAIChat,
 }) => {
+  const { requireLoginAction } = useRequireAuth();
   const [activeTab, setActiveTab] = useState<
     null | "explain" | "compare" | "references" | "mark" | "themes" | "note"
   >(null);
@@ -78,16 +80,21 @@ export const FloatingVerseActionDock: React.FC<FloatingVerseActionDockProps> = (
 
   // Call Edge function for explanation, comparison, themes or references
   const runTool = async (action: string, extra: Record<string, any> = {}) => {
+    const token = await getAuthToken();
+    if (!token) {
+      toast.error("Faça login para usar esta ferramenta.");
+      return;
+    }
     setLoading(true);
     setToolResult(null);
 
     try {
-      const token = await getAuthToken();
       const res = await fetch(`${SUPABASE_URL}/functions/v1/bible-verse-tools`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           action,
@@ -124,13 +131,20 @@ export const FloatingVerseActionDock: React.FC<FloatingVerseActionDockProps> = (
       return;
     }
 
+    if (tool === "explain" || tool === "references" || tool === "themes" || tool === "compare") {
+      requireLoginAction(() => {
+        setActiveTab(tool);
+        setToolResult(null);
+        if (tool === "explain") void runTool("explain");
+        if (tool === "references") void runTool("cross_references");
+        if (tool === "themes") void runTool("suggest_themes");
+        if (tool === "compare") void runTool("compare", { compareWith: ["ARC", "ACF", "NVI", "NTLH"] });
+      }, "Entre para usar as ferramentas bíblicas com IA.");
+      return;
+    }
+
     setActiveTab(tool);
     setToolResult(null);
-
-    if (tool === "explain") runTool("explain");
-    if (tool === "references") runTool("cross_references");
-    if (tool === "themes") runTool("suggest_themes");
-    if (tool === "compare") runTool("compare", { compareWith: ["ARC", "ACF", "NVI", "NTLH"] });
   };
 
   const handleCopy = () => {
