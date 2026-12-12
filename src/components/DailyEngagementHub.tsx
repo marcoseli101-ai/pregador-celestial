@@ -153,7 +153,7 @@ export const DailyEngagementHub: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-500 text-xs font-semibold mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold mb-2">
               <Sparkles className="h-3.5 w-3.5" /> Centro de Edificação Diária
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
@@ -164,7 +164,7 @@ export const DailyEngagementHub: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground bg-accent/10 px-3 py-1.5 rounded-xl border border-border/60 self-start sm:self-auto">
-            <Calendar className="h-3.5 w-3.5 text-amber-500" />
+            <Calendar className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
             <span>
               {now.toLocaleDateString("pt-BR", {
                 weekday: "short",
@@ -172,7 +172,7 @@ export const DailyEngagementHub: React.FC = () => {
                 month: "short",
               })}
             </span>
-            <span className="text-amber-500 font-bold">• Dia {dayOfYear}/365</span>
+            <span className="text-amber-700 dark:text-amber-400 font-bold">• Dia {dayOfYear}/365</span>
           </div>
         </div>
 
@@ -195,14 +195,14 @@ export const DailyEngagementHub: React.FC = () => {
             <CardContent className="p-6 flex flex-col justify-between h-full space-y-4 relative z-10">
               <div>
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-500 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5" /> Versículo do Dia
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <Badge variant="outline" className="border-amber-500/40 text-amber-500 font-mono text-[10px] px-2">
+                    <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400 font-mono text-[10px] px-2">
                       Versão: {verseVersion}
                     </Badge>
-                    <Badge variant="outline" className="border-emerald-500/40 text-emerald-400 bg-emerald-500/10 text-[10px] px-2 py-0.5 font-semibold flex items-center gap-1">
+                    <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 text-[10px] px-2 py-0.5 font-semibold flex items-center gap-1">
                       <CheckCircle2 className="h-3 w-3" /> Bíblia Verificada
                     </Badge>
                   </div>
@@ -212,8 +212,8 @@ export const DailyEngagementHub: React.FC = () => {
                   “{verseText}”
                 </blockquote>
 
-                <p className="text-xs font-bold text-amber-400 flex items-center gap-1.5 mt-2">
-                  <span className="w-4 h-px bg-amber-400/60" /> {verseRef}
+                <p className="text-xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5 mt-2">
+                  <span className="w-4 h-px bg-amber-600/60 dark:bg-amber-400/60" /> {verseRef}
                 </p>
 
                 {(dailyVerse.theme || devotional?.titulo) && (
@@ -232,7 +232,7 @@ export const DailyEngagementHub: React.FC = () => {
                       { id: "criar-imagem-versiculo" }
                     )
                   }
-                  className="flex-1 bg-gradient-gold text-background font-semibold text-xs h-10 rounded-xl shadow-gold gap-1.5 hover:opacity-95"
+                  className="flex-1 bg-gradient-gold text-foreground dark:text-background font-semibold text-xs h-10 rounded-xl shadow-gold gap-1.5 hover:opacity-95"
                 >
                   <Share2 className="h-3.5 w-3.5" /> Criar Imagem (10 Fundos)
                 </Button>
@@ -256,10 +256,10 @@ export const DailyEngagementHub: React.FC = () => {
             <CardContent className="p-6 flex flex-col justify-between h-full space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-500 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <BookOpen className="h-3.5 w-3.5" /> Leitura do Dia
                   </span>
-                  <span className="text-xs font-mono font-bold text-foreground bg-emerald-500/10 px-2 py-0.5 rounded-md text-emerald-400">
+                  <span className="text-xs font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded-md text-emerald-700 dark:text-emerald-400">
                     Dia {dayOfYear} de 365
                   </span>
                 </div>
@@ -288,13 +288,13 @@ export const DailyEngagementHub: React.FC = () => {
                           onClick={() => toggleRefCheck(ref)}
                           className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all select-none ${
                             isChecked
-                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300"
                               : "bg-background/60 border-border/60 hover:bg-accent/10 text-foreground"
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
                             {isChecked ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                             ) : (
                               <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
                             )}
@@ -321,7 +321,7 @@ export const DailyEngagementHub: React.FC = () => {
                 <Link to="/plano-leitura">
                   <Button
                     variant="outline"
-                    className="w-full text-xs h-10 rounded-xl border-border/80 hover:bg-emerald-500/10 hover:text-emerald-400 gap-1.5"
+                    className="w-full text-xs h-10 rounded-xl border-border/80 hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-400 gap-1.5"
                   >
                     <BookOpen className="h-3.5 w-3.5" /> Abrir Plano Completo (365 Dias)
                   </Button>
@@ -338,10 +338,10 @@ export const DailyEngagementHub: React.FC = () => {
             <CardContent className="p-6 flex flex-col justify-between h-full space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-indigo-400 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
                     <Music className="h-3.5 w-3.5" /> Hino do Dia
                   </span>
-                  <Badge variant="outline" className="border-indigo-500/40 text-indigo-400 font-mono text-[10px] px-2">
+                  <Badge variant="outline" className="border-indigo-500/40 text-indigo-700 dark:text-indigo-400 font-mono text-[10px] px-2">
                     Harpa Cristã #{dailyHymn.number}
                   </Badge>
                 </div>
@@ -353,7 +353,7 @@ export const DailyEngagementHub: React.FC = () => {
                 <div className="my-3 p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-muted-foreground italic leading-relaxed">
                   {hymnSnippet.isChorus ? (
                     <>
-                      <span className="font-sans font-bold text-indigo-300 not-italic block mb-1">Coro:</span>
+                      <span className="font-sans font-bold text-indigo-700 dark:text-indigo-300 not-italic block mb-1">Coro:</span>
                       "{hymnSnippet.text}..."
                     </>
                   ) : (
@@ -362,7 +362,7 @@ export const DailyEngagementHub: React.FC = () => {
                 </div>
 
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                  <Volume2 className="h-3.5 w-3.5 text-indigo-400" /> Letra completa com cifras e louvor congregacional.
+                  <Volume2 className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-400" /> Letra completa com cifras e louvor congregacional.
                 </p>
               </div>
 
@@ -396,7 +396,7 @@ export const DailyEngagementHub: React.FC = () => {
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 Estudos e Sermões em Preparação
                 {draftCount > 0 && (
-                  <Badge className="bg-amber-500 text-background font-mono text-[10px] px-1.5 py-0">
+                  <Badge className="bg-amber-500 text-foreground dark:text-background font-mono text-[10px] px-1.5 py-0">
                     {draftCount} salvo{draftCount > 1 ? "s" : ""}
                   </Badge>
                 )}
@@ -408,7 +408,7 @@ export const DailyEngagementHub: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Link to="/gerador-pregacoes" className="flex-1 sm:flex-initial">
-              <Button size="sm" className="w-full bg-gradient-gold text-background font-semibold text-xs rounded-xl shadow-sm">
+              <Button size="sm" className="w-full bg-gradient-gold text-foreground dark:text-background font-semibold text-xs rounded-xl shadow-sm">
                 <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Novo Esboço
               </Button>
             </Link>
