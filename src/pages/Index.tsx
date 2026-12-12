@@ -41,12 +41,6 @@ const themes = [
   "Santa Ceia", "Família", "Jovens", "Missões", "Consolo e Esperança", "Liderança e Obreiros"
 ];
 
-const testimonials = [
-  { name: "Pr. Marcos Silva", role: "Pastor Titular", text: "Esta plataforma revolucionou minha preparação para os cultos. Os esboços gerados são profundos e cheios de unção." },
-  { name: "Ev. Ana Beatriz", role: "Evangelista", text: "As ferramentas de estudo e esboço me ajudam a organizar mensagens com base bíblica profunda e clareza para as cruzadas." },
-  { name: "Dc. Pedro Santos", role: "Diácono e Líder", text: "Os questionários bíblicos são perfeitos para o discipulado dos novos convertidos na nossa igreja." },
-];
-
 const stats = [
   { icon: Users, value: "+1.000", label: "Pregadores Ativos" },
   { icon: BookOpen, value: "66", label: "Livros da Bíblia" },
@@ -586,84 +580,6 @@ const Index = () => {
                 </Card>
               </motion.div>
             </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials — Enhanced with glass morphism */}
-      <section className="py-24 bg-muted/40 dark:bg-gradient-celestial text-foreground border-y border-border/40 relative overflow-hidden">
-        {/* Decorative orbs — more vibrant */}
-        <motion.div
-          className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-[hsl(38,70%,55%/0.12)]"
-          animate={{ scale: [1, 1.15, 1], rotate: [0, 45, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-[hsl(260,45%,55%/0.12)]"
-          animate={{ scale: [1, 1.25, 1] }}
-          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-[hsl(42,65%,55%/0.04)]"
-          animate={{ scale: [0.9, 1.1, 0.9] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-        />
-
-        <div className="container relative">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            variants={stagger}
-            className="text-center mb-14"
-          >
-            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold sm:text-4xl text-foreground">
-              Impacto no <span className="text-gradient-gold">Ministério</span>
-            </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="mt-3 text-muted-foreground max-w-xl mx-auto">
-              Veja como pregadores estão sendo transformados pela plataforma.
-            </motion.p>
-          </motion.div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {testimonials.map((t, i) => (
-              <motion.div
-                key={t.name}
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.2, duration: 0.8, type: "spring", stiffness: 120 }}
-                whileHover={{ y: -4, transition: { duration: 0.4 } }}
-              >
-                <Card className="glass-card border-border/80 text-card-foreground h-full hover:border-amber-500/40 transition-colors duration-300">
-                  <CardContent className="p-7">
-                    <div className="flex gap-1.5 mb-4">
-                      {[...Array(5)].map((_, j) => (
-                        <motion.div
-                          key={j}
-                          initial={{ opacity: 0, scale: 0 }}
-                          whileInView={{ opacity: 1, scale: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: i * 0.15 + j * 0.08, duration: 0.3 }}
-                        >
-                          <Star className="h-4 w-4 fill-[hsl(var(--gold))] text-[hsl(var(--gold))]" />
-                        </motion.div>
-                      ))}
-                    </div>
-                    <p className="text-sm italic mb-5 text-foreground/90 leading-relaxed">"{t.text}"</p>
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-gold text-foreground dark:text-background font-bold text-sm">
-                        {t.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="font-serif font-semibold text-sm text-foreground">{t.name}</p>
-                        <p className="text-xs text-muted-foreground">{t.role}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
           </div>
         </div>
       </section>
