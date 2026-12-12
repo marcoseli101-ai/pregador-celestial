@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { streamSermon, streamSermonChat, type ChatMessage } from "@/lib/stream-chat";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { registerResumableAction } from "@/lib/pendingAuthAction";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/ContentActions";
@@ -190,18 +191,27 @@ const GeradorPregacoes = () => {
     [user, metodoHomiletico, linhaDoutrinaria, profundidade, ocasiao, fetchHistory]
   );
 
-  const runGenerate = async (authedUser = user) => {
+  const runGenerate = async (
+    authedUser = user,
+    overrideTema?: string,
+    overrideTextoBase?: string
+  ) => {
+    const currentTema = (overrideTema ?? tema).trim();
+    const currentTextoBase = (overrideTextoBase ?? textoBase).trim();
+    if (!currentTextoBase || !currentTema) {
+      toast.info("Você entrou. Clique novamente para continuar.");
+      return;
+    }
+
     setResult("");
-    setResultTema(tema);
-    setResultTextoBase(textoBase);
+    setResultTema(currentTema);
+    setResultTextoBase(currentTextoBase);
     setLoading(true);
     setChatMessages([]);
     clearPersistedState("ger:chatMessages");
     setActiveTab("pregacao");
 
     let accumulated = "";
-    const currentTema = tema;
-    const currentTextoBase = textoBase;
 
     await streamSermon({
       tema: currentTema,
@@ -229,18 +239,36 @@ const GeradorPregacoes = () => {
     });
   };
 
+  const runGenerateRef = useRef(runGenerate);
+  runGenerateRef.current = runGenerate;
+
+  useEffect(() => {
+    return registerResumableAction("gerar-sermao", (params) => {
+      const savedTema = typeof params?.tema === "string" ? params.tema : undefined;
+      const savedTextoBase =
+        typeof params?.textoBase === "string" ? params.textoBase : undefined;
+      void runGenerateRef.current(undefined, savedTema, savedTextoBase);
+    });
+  }, []);
+
   const handleGenerate = () => {
-    if (!textoBase.trim()) {
+    const cleanTextoBase = textoBase.trim();
+    const cleanTema = tema.trim();
+    if (!cleanTextoBase) {
       toast.error("Informe o Texto Base Bíblico (ex: Mateus 25:1-13)");
       return;
     }
-    if (!tema.trim()) {
+    if (!cleanTema) {
       toast.error("Informe o Tema Central da Pregação");
       return;
     }
     requireLoginAction(
-      (authedUser) => runGenerate(authedUser),
-      "Entre para gerar seu esboço de pregação com IA."
+      (authedUser) => runGenerate(authedUser, cleanTema, cleanTextoBase),
+      "Entre para gerar seu esboço de pregação com IA.",
+      {
+        id: "gerar-sermao",
+        params: { textoBase: cleanTextoBase, tema: cleanTema },
+      }
     );
   };
 
