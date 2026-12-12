@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   BookOpen,
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { registerResumableAction } from "@/lib/pendingAuthAction";
 import { useAppTour } from "@/components/tour/AppTourProvider";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
 import { BiblicalAIChatModal } from "@/components/BiblicalAIChatModal";
@@ -44,6 +45,12 @@ export function Header() {
   const { openLogin, requireLoginAction } = useRequireAuth();
   const { isAdmin } = useAdminCheck();
   const { openTourMenu } = useAppTour();
+
+  useEffect(() => {
+    return registerResumableAction("abrir-assistente", () => {
+      setAiChatOpen(true);
+    });
+  }, []);
 
   const toggleTheme = () => {
     const isDark = document.documentElement.classList.toggle("dark");
@@ -205,7 +212,8 @@ export function Header() {
               onClick={() =>
                 requireLoginAction(
                   () => setAiChatOpen(true),
-                  "Entre para conversar com o Assistente Teológico."
+                  "Entre para conversar com o Assistente Teológico.",
+                  { id: "abrir-assistente" }
                 )
               }
               className="hidden lg:flex gap-1.5 text-xs text-amber-500 font-bold hover:bg-amber-500/15 border border-amber-500/40 rounded-full px-3.5 h-8 bg-amber-500/10 shadow-sm transition-all"

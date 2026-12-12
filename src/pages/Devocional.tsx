@@ -208,12 +208,17 @@ const Devocional = () => {
               variant="outline"
               size="sm"
               className="gap-1.5 border-[hsl(142,70%,45%/0.5)] text-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,45%/0.1)]"
-              onClick={() =>
+              onClick={() => {
+                const full = `${text}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`;
                 requireLoginAction(
                   () => shareWhatsApp(text),
-                  "Entre para compartilhar o devocional do dia."
-                )
-              }
+                  "Entre para compartilhar o devocional do dia.",
+                  {
+                    id: "compartilhar-versiculo",
+                    params: { text: full, title: "📖 Devocional Diário" },
+                  }
+                );
+              }}
             >
               <Share2 className="h-4 w-4" /> WhatsApp
             </Button>

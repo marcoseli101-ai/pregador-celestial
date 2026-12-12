@@ -31,12 +31,19 @@ import {
 } from "@/lib/dailyVerseService";
 import { VERSE_BACKGROUNDS } from "@/data/verseBackgrounds";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { registerResumableAction } from "@/lib/pendingAuthAction";
 import { toast } from "sonner";
 
 export const DailyEngagementHub: React.FC = () => {
   const { devotional } = useDailyDevotional();
   const { requireLoginAction } = useRequireAuth();
   const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  useEffect(() => {
+    return registerResumableAction("criar-imagem-versiculo", () => {
+      setShareModalOpen(true);
+    });
+  }, []);
 
   // Calculate day of the year in Brasília (1 - 365)
   const now = new Date();
@@ -221,7 +228,8 @@ export const DailyEngagementHub: React.FC = () => {
                   onClick={() =>
                     requireLoginAction(
                       () => setShareModalOpen(true),
-                      "Entre para criar e compartilhar a imagem do versículo do dia."
+                      "Entre para criar e compartilhar a imagem do versículo do dia.",
+                      { id: "criar-imagem-versiculo" }
                     )
                   }
                   className="flex-1 bg-gradient-gold text-background font-semibold text-xs h-10 rounded-xl shadow-gold gap-1.5 hover:opacity-95"

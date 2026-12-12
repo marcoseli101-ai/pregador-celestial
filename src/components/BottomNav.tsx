@@ -118,7 +118,8 @@ export const BottomNav: React.FC = () => {
             onClick={() =>
               requireLoginAction(
                 () => setAiChatOpen(true),
-                "Entre para conversar com o Assistente Teológico."
+                "Entre para conversar com o Assistente Teológico.",
+                { id: "abrir-assistente" }
               )
             }
             className="group relative -top-3 flex flex-col items-center justify-center shrink-0 px-2 active:scale-95 transition-transform"

@@ -524,15 +524,17 @@ const Index = () => {
                             <Button
                               variant="outline"
                               className="gap-2 border-[hsl(142,70%,45%/0.5)] text-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,45%/0.1)]"
-                              onClick={() =>
+                              onClick={() => {
+                                const shareText = `📖 Devocional de Hoje\n\n${devotional?.titulo || ""}\n\n${(devotional?.conteudo || (devotional as any)?.content || "").slice(0, 400)}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`;
                                 requireLoginAction(
-                                  () =>
-                                    shareWhatsApp(
-                                      `📖 Devocional de Hoje\n\n${devotional?.titulo || ""}\n\n${(devotional?.conteudo || (devotional as any)?.content || "").slice(0, 400)}\n\n🔗 Leia mais em: ${window.location.origin}/devocional`
-                                    ),
-                                  "Entre para compartilhar o devocional e o versículo do dia."
-                                )
-                              }
+                                  () => shareWhatsApp(shareText),
+                                  "Entre para compartilhar o devocional e o versículo do dia.",
+                                  {
+                                    id: "compartilhar-versiculo",
+                                    params: { text: shareText, title: "Devocional Diário" },
+                                  }
+                                );
+                              }}
                             >
                               <Share2 className="h-4 w-4" /> Compartilhar
                             </Button>

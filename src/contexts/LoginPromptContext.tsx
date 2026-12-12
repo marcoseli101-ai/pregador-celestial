@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { Mail, Lock, User as UserIcon, LogIn } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -6,6 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
+import { shareContent } from "@/lib/share";
+import {
+  clearPendingAuthAction,
+  getResumableActionHandler,
+  PendingActionDescriptor,
+  readPendingAuthAction,
+  registerResumableAction,
+  savePendingAuthAction,
+  subscribeResumableActions,
+} from "@/lib/pendingAuthAction";
 import { toast } from "sonner";
 
 type PendingAuthAction = (authedUser: User) => void | Promise<void>;
@@ -14,7 +25,11 @@ interface LoginPromptContextType {
   /** Returns true if user is logged in. Opens login dialog otherwise and returns false. */
   requireLogin: (message?: string) => boolean;
   /** Runs `action` immediately if authenticated, or opens login modal and runs it once authenticated. */
-  requireLoginAction: (action: PendingAuthAction, message?: string) => void;
+  requireLoginAction: (
+    action: PendingAuthAction,
+    message?: string,
+    descriptor?: PendingActionDescriptor
+  ) => void;
   openLogin: (message?: string) => void;
   closeLogin: () => void;
 }
@@ -23,6 +38,8 @@ const LoginPromptContext = createContext<LoginPromptContextType | undefined>(und
 
 export function LoginPromptProvider({ children }: { children: ReactNode }) {
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [promptMessage, setPromptMessage] = useState<string | null>(null);
   const [tab, setTab] = useState("login");
@@ -31,9 +48,34 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [registryVersion, setRegistryVersion] = useState(0);
   const pendingActionRef = useRef<PendingAuthAction | null>(null);
+  const pendingDescriptorRef = useRef<PendingActionDescriptor | null>(null);
+
+  useEffect(() => {
+    return subscribeResumableActions(() => {
+      setRegistryVersion((v) => v + 1);
+    });
+  }, []);
+
+  useEffect(() => {
+    return registerResumableAction("compartilhar-versiculo", async (params) => {
+      const text = typeof params?.text === "string" ? params.text : "";
+      const title = typeof params?.title === "string" ? params.title : undefined;
+      if (!text.trim()) {
+        toast.info("Você entrou. Clique novamente para continuar.");
+        return;
+      }
+      const ok = await shareContent(text, title);
+      if (!ok) {
+        toast.info("Você entrou. Clique novamente para continuar.");
+      }
+    });
+  }, []);
 
   const openLogin = useCallback((message?: string) => {
+    pendingActionRef.current = null;
+    pendingDescriptorRef.current = null;
     setPromptMessage(message ?? null);
     setOpen(true);
   }, []);
@@ -42,11 +84,14 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
     setOpen(false);
     setPromptMessage(null);
     pendingActionRef.current = null;
+    pendingDescriptorRef.current = null;
   }, []);
 
   const requireLogin = useCallback(
     (message?: string) => {
       if (user) return true;
+      pendingActionRef.current = null;
+      pendingDescriptorRef.current = null;
       setPromptMessage(message ?? null);
       setOpen(true);
       return false;
@@ -55,27 +100,81 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
   );
 
   const requireLoginAction = useCallback(
-    (action: PendingAuthAction, message?: string) => {
+    (
+      action: PendingAuthAction,
+      message?: string,
+      descriptor?: PendingActionDescriptor
+    ) => {
       if (user) {
         void action(user);
         return;
       }
       pendingActionRef.current = action;
+      pendingDescriptorRef.current = descriptor ?? {
+        id: "aviso-continuar",
+        rota: `${window.location.pathname}${window.location.search}`,
+      };
       setPromptMessage(message ?? null);
       setOpen(true);
     },
     [user]
   );
 
+  // Retoma ação em memória (login por e-mail/senha na mesma aba)
   useEffect(() => {
     if (user && pendingActionRef.current) {
       const pending = pendingActionRef.current;
       pendingActionRef.current = null;
+      pendingDescriptorRef.current = null;
+      clearPendingAuthAction();
       setOpen(false);
       setPromptMessage(null);
       void pending(user);
     }
   }, [user]);
+
+  // Retoma ação persistida em sessionStorage após redirect do Google OAuth
+  useEffect(() => {
+    if (!user || pendingActionRef.current) return;
+
+    const pending = readPendingAuthAction();
+    if (!pending) return;
+
+    const currentRoute = `${location.pathname}${location.search}`;
+    if (
+      pending.rota &&
+      pending.rota !== currentRoute &&
+      pending.rota !== location.pathname
+    ) {
+      navigate(pending.rota, { replace: true });
+      return;
+    }
+
+    if (pending.id === "aviso-continuar") {
+      clearPendingAuthAction();
+      toast.info("Você entrou. Clique novamente para continuar.");
+      return;
+    }
+
+    const handler = getResumableActionHandler(pending.id);
+    if (handler) {
+      clearPendingAuthAction();
+      void handler(pending.params);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const delayedHandler = getResumableActionHandler(pending.id);
+      clearPendingAuthAction();
+      if (delayedHandler) {
+        void delayedHandler(pending.params);
+      } else {
+        toast.info("Você entrou. Clique novamente para continuar.");
+      }
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [user, location.pathname, location.search, registryVersion, navigate]);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -84,6 +183,7 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
         setPromptMessage(null);
         if (!user) {
           pendingActionRef.current = null;
+          pendingDescriptorRef.current = null;
         }
       }
     },
@@ -156,10 +256,14 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
+    if (pendingDescriptorRef.current) {
+      savePendingAuthAction(pendingDescriptorRef.current);
+    }
     try {
       await signInWithGoogle();
       setOpen(false);
     } catch (err: any) {
+      clearPendingAuthAction();
       toast.error(friendlyError(err?.message || "Erro ao conectar com o Google"));
       setGoogleLoading(false);
     }
